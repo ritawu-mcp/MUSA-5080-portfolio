@@ -1,0 +1,375 @@
+---
+title: "Assignment 6: Parole Reform"
+subtitle: "MUSA 5080 · Fall 2026"
+author: "Rita Wu"
+date: today
+format:
+  html:
+    code-fold: show
+    toc: true
+    toc-depth: 2
+    embed-resources: true
+execute:
+  warning: false
+  message: false
+freeze: false
+---
+
+
+# The scenario
+
+The Georgia Department of Community Supervision is considering a risk model to guide parole decisions. Every person released to parole would get a predicted probability of being **rearrested within three years**. The department has two proposed uses:
+
+- **Use A:** people above a threshold get **more restrictive supervision** (more check-ins, electronic monitoring, faster revocation).
+- **Use B:** people above a threshold get **priority for reentry services** (housing assistance, job placement, a case manager).
+
+The department has promised that the model **will not use race**. You've been hired to build it and to tell them whether that promise means what they think it means.
+
+# Part 1: Load and clean
+
+```{r}
+#| label: setup
+library(tidyverse)
+library(pROC)
+
+nij <- read_csv("C:/Users/Studio/Desktop/Upenn/2026 fall/MUSA 5080/class_portfolio/data/NIJ_s_Recidivism_Challenge_Full_Dataset_20240407.csv") %>%
+  mutate(
+    recid              = as.integer(Recidivism_Within_3years),
+    male               = as.integer(Gender == "M"),
+    age_group          = factor(Age_at_Release),
+    prison_years       = factor(Prison_Years,
+                                levels = c("Less than 1 year", "1-2 years",
+                                           "Greater than 2 to 3 years",
+                                           "More than 3 years")),
+    prior_fel_arrests  = parse_number(Prior_Arrest_Episodes_Felony),
+    prior_misd_arrests = parse_number(Prior_Arrest_Episodes_Misd),
+    puma               = factor(Residence_PUMA),
+
+
+    offense            = factor(replace_na(Prison_Offense, "Missing")),
+    education          = factor(replace_na(Education_Level, "Missing")),
+    prior_viol_arrests = parse_number(as.character(Prior_Arrest_Episodes_Violent)),
+    prior_revoked      = as.integer(Prior_Revocations_Parole == TRUE)
+  )
+
+train <- nij %>% filter(Training_Sample == 1)
+test  <- nij %>% filter(Training_Sample == 0)
+```
+
+**1.1** How many people are in `train` and in `test`? What share of each was rearrested within three years?
+
+```{r}
+nrow(train)
+nrow(test)
+mean(train$recid)
+mean(test$recid)
+```
+
+*Your answer:* 18028 people in train set, adn 7807 people in test set. About 57% of both train and test were rearrested within three years, so the split is well balanced.
+
+**1.2** Look at `Gang_Affiliated`. How many values are missing, and who are they?
+
+```{r}
+sum(is.na(nij$Gang_Affiliated))
+nij %>% filter(is.na(Gang_Affiliated)) %>% count(Gender)
+nij %>% filter(is.na(Gang_Affiliated)) %>% count(Race)
+nij %>% filter(is.na(Gang_Affiliated)) %>% count(Age_at_Release)
+```
+
+*Your answer:* The 3167 missing values are all women. Race and age vary. If I added this variable to a model unhandled, `glm()` would silently drop every woman from the training data, and `predict()` would return `NA` for women in the test set. The model would only ever be built on men.
+
+# Part 2: What would you know at the moment of decision?
+
+**2.1**
+
+| Known at release | Recorded during supervision (leakage) |
+|---|---|
+| Gender, Race, Age_at_Release, Residence_PUMA, Gang_Affiliated, Education_Level, Dependents, Prison_Offense, Prison_Years, all `Prior_Arrest_*`, all `Prior_Conviction_*`, Prior_Revocations_Parole | Violations_*, Delinquency_Reports, Program_*, Residence_Changes, all `DrugTests_*`, Avg_Days_per_DrugTest, Percent_Days_Employed, Jobs_Per_Year, Employment_Exempt, Recidivism_Arrest_Year1/2/3, Recidivism_Within_3years |
+
+Judgment calls: `Supervision_Risk_Score_First` and `Supervision_Level_First` are assigned at the *start* of supervision, so they are arguably known at release. But they are the output of the state's *existing* risk tool and shape what happens next (circular for Use A), so I leave them out of my model. The `Condition_*` columns (special conditions) are also borderline; I leave them out.
+
+```{r}
+recorded_during_supervision <- c("Condition_MH_SA", "Condition_Cog_Ed", "Condition_Other","Violations_ElectronicMonitoring", "Violations_Instruction", "Violations_FailToReport" , "Violations_MoveWithoutPermission" , "Delinquency_Reports" , "Program_Attendances", "Program_UnexcusedAbsences","Residence_Changes" , "Avg_Days_per_DrugTest",  "DrugTests_THC_Positive","DrugTests_Cocaine_Positive", "DrugTests_Meth_Positive",  "DrugTests_Other_Positive", "Percent_Days_Employed" , "Jobs_Per_Year", "Employment_Exempt", "Recidivism_Within_3years" ,"Recidivism_Arrest_Year1", "Recidivism_Arrest_Year2", "Recidivism_Arrest_Year3" , "Supervision_Risk_Score_First", "Supervision_Level_First")
+recorded_before <- c("Gender", "Race", "Age_at_Release","Residence_PUMA", "Gang_Affiliated", "Education_Level", "Dependents" ,  "Prison_Offense" , "Prison_Years", "Prior_Arrest_Episodes_Felony", "Prior_Arrest_Episodes_Misd","Prior_Arrest_Episodes_Violent", "Prior_Arrest_Episodes_Property", "Prior_Arrest_Episodes_Drug", "Prior_Arrest_Episodes_PPViolationCharges",  "Prior_Arrest_Episodes_DVCharges", "Prior_Arrest_Episodes_GunCharges" , "Prior_Conviction_Episodes_Felony", "Prior_Conviction_Episodes_Misd", "Prior_Conviction_Episodes_Viol", "Prior_Conviction_Episodes_Prop" , "Prior_Conviction_Episodes_Drug", "Prior_Conviction_Episodes_PPViolationCharges" ,"Prior_Conviction_Episodes_DomesticViolenceCharges",  "Prior_Conviction_Episodes_GunCharges", "Prior_Revocations_Parole","prison_years","age_group","prior_fel_arrests","prior_misd_arrests" )
+```
+
+**2.2** Pick one variable from the right-hand column and explain, in two sentences, why including it would make your model look better than it really is.
+
+*Your answer:* `Violations_FailToReport` (or `DrugTests_Cocaine_Positive`) is recorded *while* the person is on supervision, and people who are about to be rearrested tend to accumulate violations first. The model would look accurate in testing, but at the moment of the parole decision this information does not exist yet, so the accuracy would vanish in real use.
+
+# Part 3: Build a race-blind model
+
+```{r}
+#| label: base-model
+base_fit <- glm(recid ~ male + age_group + prison_years +
+                  prior_fel_arrests + prior_misd_arrests,
+                family = binomial,
+                data = train)
+
+summary(base_fit)
+```
+
+**3.1** Exponentiate the coefficients.
+
+```{r}
+exp(coef(base_fit))
+```
+
+*Your answer:* Compared to someone with one fewer prior felony arrest (and the same sex, age group, time served and misdemeanor record), the **odds** of being rearrested within three years are about 18% higher. 
+
+**3.2** Constant on the odds, not on the probability.
+- a man, age 23–27, 1–2 years in prison, 2 prior felony arrests, 1 misdemeanor arrest
+- a man, age 48 or older, 1–2 years in prison, 2 prior felony arrests, 1 misdemeanor arrest
+
+```{r}
+people <- tibble(
+  male               = c(1, 1),
+  age_group          = factor(c("23-27", "48 or older"), levels = levels(nij$age_group)),
+  prison_years       = factor(c("1-2 years", "1-2 years"), levels = levels(nij$prison_years)),
+  prior_fel_arrests  = c(2, 2),
+  prior_misd_arrests = c(1, 1)
+)
+
+p_before <- predict(base_fit, newdata = people, type = "response")
+
+people_plus <- people %>% mutate(prior_fel_arrests = prior_fel_arrests + 1)
+p_after  <- predict(base_fit, newdata = people_plus, type = "response")
+
+tibble(person = c("age 23-27", "age 48+"),
+       before = p_before, after = p_after,
+       change = p_after - p_before)
+```
+
+*Your answer:* the 23-27 age person have a 0.56% before and a 0.6% after, which is a 4 percentage point change, while the age 48 have a 0.17% before and a 20% after, which is a 2.5 percentage point change. The odds ratio is the same for both men, but the probability change is not. The logistic curve is S-shaped: the same multiplication of the odds moves the probability more when the starting probability is near 0.5 and less when it is near 0 or 1. The two men start at different probabilities, so the same extra arrest changes them by different amounts.
+
+**3.3** Improve the model.
+
+```{r}
+#| label: my-model
+my_fit <- glm(recid ~ male + age_group + prison_years +
+                prior_fel_arrests + prior_misd_arrests +
+                prior_viol_arrests + prior_revoked + offense + education,
+              family = binomial,
+              data = train)
+
+summary(my_fit)
+
+
+nobs(my_fit) == nrow(train)
+sum(is.na(predict(my_fit, newdata = test, type = "response")))
+```
+
+*Your answer:* I added four variables known at release: prior violent arrests (violent history should signal higher risk), prior parole revocations (a person who has failed supervision before is more likely to fail again), prison offense (different offenses have different reoffending patterns), and education level (a proxy for job prospects after release). `Prison_Offense` and `Education_Level` had blanks, which I kept as their own "Missing" category so nobody is dropped from training or testing. I did not use `Gang_Affiliated` (missing for all women) or the supervision-score variables (see 2.1). I kept race out.
+
+# Part 4: Choosing a threshold
+
+**4.1**
+
+```{r}
+test <- test %>%
+  mutate(p_hat   = predict(my_fit, newdata = test, type = "response"),
+         pred_50 = as.integer(p_hat >= 0.5))
+
+table(predicted = test$pred_50, actual = test$recid)
+
+test %>%
+  summarize(
+    sensitivity = sum(pred_50 == 1 & recid == 1) / sum(recid == 1),
+    specificity = sum(pred_50 == 0 & recid == 0) / sum(recid == 0),
+    accuracy    = mean(pred_50 == recid)
+  )
+```
+
+*Your answer:* TODO: at 0.5 the model catches about 80%% of people who were rearrested and correctly clears 46% of those who were not (specificity).
+
+**4.2**
+
+```{r}
+mean(test$pred_50)   
+mean(test$recid)     
+```
+
+*Your answer:*  About 70% of this population is predicted rearrested, far above COMPAS's 57%. So 0.5 is not a neutral default here: when more than half the people are positives, the model at 0.5 will label a large share of everyone high risk, and the threshold should be chosen by the cost of each type of error, not by habit.
+
+**4.3**
+
+```{r}
+thresholds <- seq(0.30, 0.80, by = 0.05)
+
+sweep <- map_dfr(thresholds, function(t) {
+  test %>%
+    mutate(flag = as.integer(p_hat >= t)) %>%
+    summarize(
+      threshold   = t,
+      sensitivity = sum(flag == 1 & recid == 1) / sum(recid == 1),
+      specificity = sum(flag == 0 & recid == 0) / sum(recid == 0)
+    )
+})
+
+sweep
+
+sweep %>%
+  pivot_longer(c(sensitivity, specificity), names_to = "metric", values_to = "value") %>%
+  ggplot(aes(threshold, value, color = metric)) +
+  geom_line() +
+  geom_point() +
+  labs(x = "Threshold", y = "Rate", color = NULL,
+       title = "Sensitivity and specificity by threshold") +
+  theme_minimal()
+```
+
+**4.4**
+
+```{r}
+roc_obj <- roc(test$recid, test$p_hat)
+auc(roc_obj)
+
+ggroc(roc_obj, legacy.axes = TRUE) +
+  geom_abline(linetype = "dashed", color = "grey50") +
+  labs(x = "False positive rate (1 - specificity)",
+       y = "True positive rate (sensitivity)",
+       title = "ROC curve, my_fit on the test set") +
+  theme_minimal()
+```
+
+*Your answer:* The AUC curve shows the trade off bewteen sensitivity and specificity. The curve is about the y=x line so it predicts better than random flip. The closer it is to 1 means that the more accurate the model is for predicting the existing data (not meaning the result is justified), the current size is 0.70. 
+
+# Part 5: Is it race-blind?
+
+**5.1**
+
+```{r}
+errors_by_race <- function(data, threshold) {
+  data %>%
+    mutate(flag = as.integer(p_hat >= threshold)) %>%
+    group_by(Race) %>%
+    summarize(
+      threshold       = threshold,
+      n               = n(),
+      share_high_risk = mean(flag),
+      base_rate       = mean(recid),
+      fpr             = sum(flag == 1 & recid == 0) / sum(recid == 0),
+      fnr             = sum(flag == 0 & recid == 1) / sum(recid == 1),
+      .groups = "drop"
+    )
+}
+
+errors_by_race(test, 0.5)
+```
+
+**5.2**
+
+```{r}
+bind_rows(
+  errors_by_race(test, 0.4),
+  errors_by_race(test, 0.5),
+  errors_by_race(test, 0.7)
+)
+```
+
+*Your answer:* The Black-white gap in the false positive rate gets smaller as we increase the thresholds but it still exists. It means that even though we do not use race in prediction model, the different of race is internalized in other oberservations/factors.
+
+**5.3** What carries race into the model? I compare two candidates by race: prior arrests and age. Place (`puma`) and offense are further options.
+```{r}
+test %>%
+  mutate(p_bin = cut(p_hat, breaks = c(0, .3, .4, .5, .6, .7, .8, 1), right = FALSE)) %>%
+  group_by(p_bin, Race) %>%
+  summarize(n = n(), actual_rate = mean(recid), .groups = "drop") %>%
+  select(-n) %>%
+  pivot_wider(names_from = Race, values_from = actual_rate)
+```
+Just to make sure: black people are constantly have higher target (arrest) no matter how we adjust the threshold. 
+Why is that?
+```{r}
+# guess1: prior arrests
+test %>%
+  group_by(Race) %>%
+  summarize(mean_prior_fel  = mean(prior_fel_arrests),
+            mean_prior_misd = mean(prior_misd_arrests),
+            mean_prior_viol = mean(prior_viol_arrests, na.rm = TRUE))
+
+# guess 2: age at release
+test %>%
+  count(Race, age_group) %>%
+  group_by(Race) %>%
+  mutate(share = n / sum(n)) %>%
+  ggplot(aes(age_group, share, fill = Race)) +
+  geom_col(position = "dodge") +
+  labs(x = "Age at release", y = "Share of group") +
+  theme_minimal()
+
+# guess 3: place
+test %>%
+  count(puma, Race) %>%
+  group_by(puma) %>%
+  mutate(share_black = sum(n[Race == "BLACK"]) / sum(n)) %>%
+  distinct(puma, share_black) %>%
+  arrange(desc(share_black))
+```
+
+*Your answer:* 
+Prior felony and misdemeanor arrests are almost identical across races (5.7 vs. 5.8 felony; 3.2 vs. 3.5 misdemeanor), so total criminal history is not what carries race into this model. Two other candidates do differ. Black parolees are younger at release (about a third are under 28, versus about a fifth of white parolees), and since younger people are rearrested more often, the model gives them higher scores. Black parolees also have more prior violent arrests (1.12 vs. 0.86). I would not claim that the data prove police patrol patterns explain these differences. I can only say that age and violent arrest history differ by race and both feed the model.
+
+# Part 6: Does it hold up in places it hasn't seen?
+
+```{r}
+pumas <- levels(train$puma)
+
+cv_puma <- map_dfr(pumas, function(u) {
+  cv_train <- train %>% filter(puma != u)
+  cv_test  <- train %>% filter(puma == u)
+
+  fit <- glm(formula(my_fit), family = binomial, data = cv_train)
+
+  cv_test %>%
+    mutate(pred = as.integer(predict(fit, newdata = cv_test,
+                                     type = "response") >= 0.5)) %>%
+    summarize(puma        = u,
+              n           = n(),
+              share_black = mean(Race == "BLACK"),
+              accuracy    = mean(pred == recid),
+              fpr         = sum(pred == 1 & recid == 0) / sum(recid == 0))
+})
+
+cv_puma %>%
+  arrange(desc(fpr))
+
+```
+
+```{r}
+ggplot(cv_puma, aes(x = share_black, y = fpr)) +
+  geom_point(aes(size = n)) +
+  geom_smooth(method = "lm", se = TRUE) +
+  labs(
+    x = "Share of Black Population",
+    y = "False Positive Rate",
+    title = "Relationship Between Racial Composition and FPR Across PUMAs"
+  ) +
+  theme_minimal()
+```
+The results suggest a positive association between the share of Black residents in a PUMA and the model's false positive rate. This indicates that prediction errors may vary geographically and that the model's performance is not consistent across communities.
+
+
+**6.2**
+
+*Your answer:* Adding `puma` would probably make the model *less* race-blind. Place is correlated with race (6.1 shows PUMA groups differ a lot in their Black share), so the model could use "lives in area X" as a stand-in for race. It would also tie someone's risk score to where they live, not to anything they did.
+
+# Part 7: The memo
+
+**To:** Deputy Commissioner, Georgia Department of Community Supervision
+**From:** Rita Wu
+**Re:** Whether to use a risk model in parole decisions
+
+
+
+We built a model that gives each person released to parole a probability of being rearrested within three years. It uses only information known on the day of release: age, sex, time served, criminal history and the offense. It does not use race. I tested it on 7807 people the model had never seen.
+
+**What the model can and cannot do.** The model ranks people reasonably well (AUC curve is 0.7, which indicate a good performance; 0.5 is a coin flip and 1.0 is perfect), but it is far from a crystal ball. At the common 0.5 cutoff it flags 70% of parolees as high risk, while 57% are actually rearrested, and it wrongly flags 54% of people who stayed out of trouble.
+
+**Use A (stricter supervision): set the cutoff high, at [0.70].** Wrongly flagging someone here means monitoring, extra check-ins and faster revocation for a person who would not have reoffended, which can cost them a job or send them back to prison. Because that harm is serious, I would only apply it to people the model is quite sure about. At 0.70 the model wrongly flags 17% of people who would not be rearrested, and it catches 39% of those who would.
+
+**Use B (reentry services): set the cutoff lower, at [0.40].** Here the worse mistake is *missing* someone who needed help, since housing and a case manager are not punishments. At 0.40 the model catches 91% of people who will be rearrested, at the price of offering priority help to 70% of people who would have been fine, so about 82% of all parolees would be flagged.
+
+**Does "not using race" mean equal treatment? No.** At the 0.5 cutoff, among people who were *not* rearrested, 58% of Black parolees were wrongly flagged as high risk, compared with 48% of white parolees. The gap persists at other cutoffs. The reason is that criminal history is built from past arrests, and arrests reflect where and how police work.Prior felony and misdemeanor arrests are similar across the two groups, but Black parolees are younger at release (23% are 23–27, versus 16% of white parolees) and have more prior violent arrests (1.12 vs. 0.86). The model uses both, so it picks up race indirectly.
+
+**Recommendation.** I would not deploy this for Use A, unless the department can show the false positive gap between Black and white parolees has been narrowed and an independent review checks it every year. I would deploy it for Use B, where the cost of a wrong flag is an offer of help.

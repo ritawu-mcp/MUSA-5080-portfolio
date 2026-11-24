@@ -1,0 +1,15 @@
+{
+  "hash": "7cc7aa82a28aaa0c8f0477c363a08fe4",
+  "result": {
+    "engine": "knitr",
+    "markdown": "---\ntitle: \"Week 4:how to process geospatial data\"\ndescription: \"table function and acs data\"\ndate: 2026-09-18\n---\n\n## What We Did\n\n\n\n## Key Concepts\n\n\n\n## 0925 Notes\n\n::: {.cell}\n\n```{.r .cell-code}\nknitr::include_graphics('C:/Users/Studio/Desktop/Upenn/2026 fall/MUSA 5080/class_portfolio/weekly-notes/1.png')\n```\n\n::: {.cell-output-display}\n![](1.png){width=960}\n:::\n:::\n\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

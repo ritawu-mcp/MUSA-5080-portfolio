@@ -1,0 +1,64 @@
+---
+title: "Week 4:how to process geospatial data"
+description: "table function and acs data"
+date: 2026-09-18
+---
+
+## What We Did
+
+
+
+## Key Concepts
+
+
+
+## 0925 Notes
+Predictive model
+- if a model learns from police records, what is it really leaning?
+   - suppress crime based on political needs?
+   - dirty data
+   - bias
+   
+- predictive policy
+  - human subjectivity? the model needs a lot of decision
+  - based on past data / decision
+  - over policing v. helping the community become safer
+  - people based / place based
+    - reporting issues
+    
+The data:
+- get the burglaries: Philadelphia
+- we used burglary data for 2024 (used) & 2025 (predicted)
+- tract? police district? grid cell resolution?
+ - define our area into grids
+ - the fishnet
+Lay a grod over the city?
+- fishnet <- st_make_grid(philly, cell size = 500, square = TRUE)
+
+3 reason the OLS break?
+- it predict negative burglaries
+- the spread grows with the mean
+- burglaries is integer 
+
+Poisson Regression: works with some 0, not too many
+  exp(B) is the multiplicative change in expected count per one-unit change in X
+  
+  
+A poisson model assumes variance equals the mean
+
+if the variance is much bigger, that is overdispersion.
+the fix is negative binomial regression (MASS::glm.nb): same idea. plus one extra paramerer for the spread
+
+what to put in the model:
+- count in cell, nearest distance, KNN distance, distance to fixed point
+- criminology: break window effect (don't assign it to individual)
+- visible signs of disorder—like broken windows, graffiti, litter, or public drinking—signal a lack of control, which can encourage further crime and antisocial behavior
+
+get_311 <- function(service)
+ 
+## Reflection
+
+
+
+## Questions I Still Have
+

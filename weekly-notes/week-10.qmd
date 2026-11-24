@@ -1,0 +1,18 @@
+---
+title: "Week 4:how to process geospatial data"
+description: "table function and acs data"
+date: 2026-09-18
+---
+
+## What We Did
+
+
+
+## Key Concepts
+
+
+
+## 0925 Notes
+```{r}
+knitr::include_graphics('C:/Users/Studio/Desktop/Upenn/2026 fall/MUSA 5080/class_portfolio/weekly-notes/1.png')
+```

@@ -1,0 +1,94 @@
+---
+title: "Week 4:how to process geospatial data"
+description: "table function and acs data"
+date: 2026-09-18
+---
+
+## What We Did
+
+
+
+## Key Concepts
+
+
+
+## 0925 Notes
+GLM: generalized linear modeling
+
+deadly disease (Y/N) ~ genetic + exposure + age
+
+The GLM solution: link function
+
+Link (g): map outcome -> predictors
+  without breaking the boundary rules
+Inverse Link (g^-1): mao predictors -> outcome
+  Turn a mathematical score into real world predictions
+  
+Model     Random Components     Bounded Expected value      link function               inverse Link
+
+Logistic   Binomial (1/0)       Probability  P =(0,1)      Logit link ln(p/(1-p))       g^-1 Sigmoid Function    e^n/(1+e^n)
+Poisson   Poisson              P = (o, inf)               Log Link log (M)             
+
+
+probability (p):    odds: p/ (1-p) -> log odds/logit Link 
+                    ln(p/(1-p)) -> b0+b1x1
+            p = e^z/(1+e^z) = 1/(1+e^z)
+            z = b0+b1x1
+            if z> 0     p> 50% risk
+            if z <0     p< 50% risk
+            z = 0       =50% risk  
+            
+Geographic cross validation:
+  random Folds        v.      District folds
+  random K-fold               just group together things in one district - so that we have real unknown data
+  might have spatial leakage/spillpver (near things might share something in common)
+  
+A decision about a person:
+  
+  odds = p/(1-p)    How many more times likely is it to happen than it doesn't
+  p = 0.8     odds:  0.8/0.2 = 4
+  p = 0.5     odds:  0.5/0.5 - 1
+  p = 0.455   odds: 0.455/0.545 = 0.835
+  for every 100 people not rearrested, 84 are
+  
+  
+  
+  Pro        odd            log-odds (log(odds))        ln - odd (a curve)
+  0.01      0.01/0.99=0.01      -4.6
+  0.1       0.1/0.9-0.11        -2.2
+  0.5         1                 0
+  0.8       0.8/0.2 = 4         1.38
+  0.9         9                 2.2
+  0.99        99                4.6
+  (0,1)     (0,inf)           (-inf, +inf)
+  
+P = 1/(1+ e^(b0+b1x1+b2x2+...))
+prob of recidivism = 0.63!
+
+The Output
+term         log-odds                     odds ratio
+            >0 (percentage > 50%)         >1 (percentage > 50%)
+            
+Confusion Matrix
+
+            |     Actural 1   |   Actural 0
+----------------------------------------------
+ Predict 1  |   True Positive | False Positive
+ Predict 0  |  False Negative | True  Negative  
+ 
+Sensitivity:
+- TP/(TP+FN)
+of all the people who had disease, how many did have disease
+Specificity:
+- TN/(TN+FP)
+of all the people who do not have disease, did we collectively learn about
+
+Prediction: TP/(TP+FP)
+of all predicted sick, how many % is really sick
+-
+## Reflection
+
+
+
+## Questions I Still Have
+
