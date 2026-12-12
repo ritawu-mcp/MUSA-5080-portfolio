@@ -1,90 +1,135 @@
 ---
-title: "Week 4:how to process geospatial data"
-description: "table function and acs data"
-date: 2026-09-18
+title: "Week 5: Linear Regression & Prediction"
+description: "Fitting a linear model, reading its output, and testing it on data it hasn't seen"
+date: 2026-09-25
 ---
 
 ## What We Did
 
-
+Asked *where does rent exceed what income would predict?* and used it to learn linear
+regression: fitting and reading `lm()` output, the difference between in-sample fit and
+out-of-sample prediction, train/test splits, k-fold cross-validation, and checks for
+overfitting and residual patterns.
 
 ## Key Concepts
 
+- **Y = f(X) + ε**: the outcome is a signal plus everything else
+- Models range from **rigid** (easy to explain) to **flexible** (fit more patterns)
+- Coefficients answer **inference** questions; ŷ answers **prediction** questions
+- R² measures fit on the training data; **RMSE on test data** measures prediction
+- **Overfitting** = learning the noise; cross-validation catches it
 
+## Class Notes (09/25)
 
-## 0925 Notes
-GEOID   med_rent   med_inc   pct_renters   pct_ba   n_stations     rent_cv    geometery
-100     1650       82000     0.71          0.64     3              9.8        (70.50, 60.9)
+### The data
 
-where do rent exceed our expectation?
-medium income: $30000  ->   $1000
-```````````````$100000 ->   $3000
-```````````````$255000 ->   $6000
+| GEOID | med_rent | med_inc | pct_renters | pct_ba | n_stations | rent_cv | geometry |
+|---|---|---|---|---|---|---|---|
+| 100 | 1,650 | 82,000 | 0.71 | 0.64 | 3 | 9.8 | POLYGON(…) |
 
-Y    =   f(x)    +    C
-rent     income       everything else
- 
-          linear    lassol ridge      logistic    trees    random forest    boosting   newral networks
-rigid ---------------------------------------------------------------------------------------------------flexible
-(easy to exlain & interpret)
+**Question: where does rent exceed what we'd expect?**
 
-parametric                      vs.       non-parametric
-assume a functional form
-where it intersects
-slope (b)
-y = b2 + b1*x1 +E  
-b1: inference
-y: prediction
+| Median income | Expected rent |
+|---|---|
+| $30,000 | ~$1,000 |
+| $100,000 | ~$3,000 |
+| $255,000 | ~$6,000 |
 
-R^2  
+### The general model
 
+$$
+Y = f(X) + \varepsilon
+$$
 
-about that line
-observation - prediction = error
-- least squares: minimum sum of squared errors
+rent = f(income) + everything else
 
+```
+linear   lasso/ridge   logistic   trees   random forest   boosting   neural networks
+rigid ---------------------------------------------------------------------> flexible
+(easy to explain & interpret)
+```
+
+| Parametric | Non-parametric |
+|---|---|
+| assumes a functional form (e.g. a straight line) | lets the data decide the shape |
+
+### Linear regression
+
+$$
+Y = \beta_0 + \beta_1 X_1 + \varepsilon
+$$
+
+- β₀: intercept (where the line crosses the y-axis)
+- β₁: slope → used for **inference** (how does Y change with X?)
+- ŷ: fitted value → used for **prediction**
+- R²: share of the variation in Y the model explains
+
+**Fitting the line:** residual = observed − predicted. **Least squares** picks the line
+that minimizes the sum of squared residuals.
+
+```r
 m1 <- lm(med_rent ~ med_inc, data = tracts)
 summary(m1)
-                 estimate      SE    t_value     p_value
-intersect         690         35      18.2        <2e - 16
-med_inc           0.0081      0.0005  16.2        <2e - 16
-                dollar of monthly rent per dollar of annual income in 10 thousand (81/month)
-                
+```
 
-Noise in Y goes in the residuals
-- systematic variation (not noise)
-- Noise in X - > flatten the slope
+| | Estimate | SE | t value | p value |
+|---|---|---|---|---|
+| (Intercept) | 690 | 35 | 18.2 | < 2e-16 |
+| med_inc | 0.0081 | 0.0005 | 16.2 | < 2e-16 |
 
-fit v. predictions
-- R^2: on the data it was fit to
-- test / train  
-  80%                       20%                                               RMSE: Lower is better
-  training                  test
-                            19,000 -> 500-400  = 100^2
-                            29,000 -> 900 - 1200 = 300^2
+Reading the slope: each extra **$1 of annual income** goes with **$0.0081 more monthly
+rent**, so **+$10,000 income ≈ +$81/month rent**.
 
-Cross Validation (CV)
-K-fold        - if we have 100 records
-1   2   3   4   5
-20  20  20  20  20         -> 1 becomes the tester, rest are trainers    RMSE        100
+### Noise and bias
 
-1   2   3   4   5          -> 2 becomes the tester, rest are trainers    RMSE        300
+- **Noise in Y** goes into the residuals (the slope stays unbiased, just less precise)
+- **Systematic patterns** in the residuals are not noise: the model is missing something
+- **Noise in X** flattens the slope (attenuation bias)
 
-5 times, average RMSE
+### Fit vs. prediction
 
-overfitting: 
-- perfectly fit every points, error very small
-- learned the noise! may fail on the test the dataset
+- **R²**: how well the model fits the data it was trained on
+- **Train/test split**: fit on 80%, predict the other 20%, and measure **RMSE**
+  (lower is better)
 
-how to peak features
-- multicollinearity -> mostly harmless, but check
+| Test house | Actual | Predicted | Error² |
+|---|---|---|---|
+| 1 | 500 | 400 | 100² |
+| 2 | 900 | 1,200 | 300² |
 
-homoskedashic: residuals very random
-or can have a systematic pattern: what if residuals become bigger if the income is high
+$$
+RMSE = \sqrt{\frac{1}{n}\sum (y_i - \hat y_i)^2}
+$$
+
+### Cross-validation (k-fold)
+
+With 100 records and k = 5:
+
+| Round | Test fold | Train folds | RMSE |
+|---|---|---|---|
+| 1 | 1 | 2, 3, 4, 5 | e.g. 100 |
+| 2 | 2 | 1, 3, 4, 5 | e.g. 300 |
+| … | … | … | … |
+| 5 | 5 | 1, 2, 3, 4 | … |
+
+Every record is used for testing once → **average the 5 RMSEs**.
+
+### Overfitting
+
+- A model that fits every point perfectly has a very small training error…
+- …but it has **learned the noise**, and may fail on the test set
+
+### Picking features and checking the model
+
+- **Multicollinearity** (predictors correlated with each other): mostly harmless for
+  prediction, but check it, because it makes individual coefficients unstable
+- **Homoskedastic**: residuals are randomly spread at all levels of X ✅
+- **Heteroskedastic**: residuals follow a pattern, e.g. they get bigger as income rises
 
 ## Reflection
 
-
+<!-- CHANGE THIS: 3-4 sentences on what clicked this week -->
 
 ## Questions I Still Have
 
+<!-- CHANGE THIS -->

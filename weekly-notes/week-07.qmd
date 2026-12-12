@@ -1,74 +1,107 @@
 ---
-title: "Week 4:how to process geospatial data"
-description: "table function and acs data"
-date: 2026-09-18
+title: "Week 7: Local Moran's I (LISA)"
+description: "From one global number to a map of where model errors cluster"
+date: 2026-10-09
 ---
 
 ## What We Did
 
-
+Went from global Moran's I (*do* the errors cluster?) to local Moran's I / LISA (*where*
+do they cluster?). We computed local values by hand, compared queen and rook neighbors,
+and read the four LISA quadrants as a to-do list for improving the model.
 
 ## Key Concepts
 
+- **Global Moran's I of residuals**: one number; it should **fall** as you add features
+- **Local Moran's I**: one number per house; where it's large is your to-do list
+- **Queen** neighbors share an edge or a corner; **rook** neighbors share an edge only
+- **Residual = actual − predicted**, so a high residual means the model guessed too low
 
+## Class Notes (10/09)
 
-## 0925 Notes
-Moran's I:
-- moran's I of residents - do errors cluster?
-= in your log model, it should fall as you add feature
+### Global Moran's I of residuals
 
-one number per house, the places where it's larger are your to-do list
+- Asks: **do the errors cluster?**
+- As you add good features to the model, it should fall
 
-## from global to local
-Ii = zi/mi sum(Wij* Zij)
+### From global to local
 
-mi = sum(zi)^2 / n 
+Local Moran's I gives **one number per house**; the places where it's large are your
+to-do list.
 
-LISA - local indicator of spatial association
+$$
+I_i = \frac{z_i}{m_2} \sum_j w_{ij} z_j, \qquad m_2 = \frac{\sum_i z_i^2}{n}, \qquad z_i = x_i - \bar x
+$$
 
-                     HOUSE 1     HOUSE 2       HOUSE 3       HOUSE 4       HOUSE5
-                      100K        80K           20K           -50K          -70K
-divination             84          64            4             -66           -86
-e = (x1-xmean)         64          44           -1             -41           -66
-neighbors Average      5364       2814          -4             2706         5674
-                      1.17        0.61          0             
+**LISA** = Local Indicator of Spatial Association
 
-5364/4584 = 1.17; 2814/4584 = 0.61; 
-Z^2 = 7056 + 4069 + 16 + 4356 + 7396 = 4584
-  
-Wij =  A  B  C  D  E
-      A
-      B
-      C
-      D
-      E
+### Worked example
 
--------------|
-    |    |   |
--------------|
-    |  x |   |    X = Queen: diagenal is neighborhood
--------------|    y = rook: only vertical & horizontal
-    |    |   |
---------------   
+Same five houses in a row as last week (A – B – C – D – E), with residuals in $, x̄ = 16.
+Row-standardized weights: each house's neighbors are averaged.
 
+$$
+m_2 = \frac{7{,}056 + 4{,}096 + 16 + 4{,}356 + 7{,}396}{5} = \frac{22{,}920}{5} = 4{,}584
+$$
 
+| | A | B | C | D | E |
+|---|---|---|---|---|---|
+| Residual | 100K | 80K | 20K | −50K | −70K |
+| z = x − x̄ | 84 | 64 | 4 | −66 | −86 |
+| Neighbors' average z (lag) | 64 | (84+4)/2 = 44 | (64−66)/2 = −1 | (4−86)/2 = −41 | −66 |
+| z × lag | 5,376 | 2,816 | −4 | 2,706 | 5,676 |
+| **Iᵢ = (z × lag) / 4,584** | **1.17** | **0.61** | **≈ 0** | **0.59** | **1.24** |
 
-four quadrants, read as errors
-residual = actual - predicted, high = we guess too low
+The ends (A and E) are the strongest local clusters; C, in the middle, has no clear
+pattern.
 
-                      neighbors under-predicted                       neighbors over-predicted
-I am under-predicted  high-high: a pocket the model undervalues,      high-low: one house worth more than its block
-                      a missing amenity                               something about the house
-                                                   
-I am over-predicted   low-high: one house worth less than its block   pocket of over-prediction
-                      something about the house
+### Defining neighbors: the weights matrix W
 
-Globa Moran's I           local moran's I
-one number                
-model: does it cluster    where ut cluster
+$w_{ij}$ = 1 if j is a neighbor of i (before row-standardizing):
+
+| | A | B | C | D | E |
+|---|---|---|---|---|---|
+| **A** | 0 | 1 | 0 | 0 | 0 |
+| **B** | 1 | 0 | 1 | 0 | 0 |
+| **C** | 0 | 1 | 0 | 1 | 0 |
+| **D** | 0 | 0 | 1 | 0 | 1 |
+| **E** | 0 | 0 | 0 | 1 | 0 |
+
+On a grid, there are two common rules:
+
+```
+-------------
+|   |   |   |
+-------------
+|   | X |   |
+-------------
+|   |   |   |
+-------------
+```
+
+- **Queen**: all 8 surrounding cells, diagonals included
+- **Rook**: only the 4 cells directly above, below, left, and right
+
+### The four quadrants, read as errors
+
+Residual = actual − predicted, so a **high** residual means we guessed **too low**.
+
+| | Neighbors under-predicted | Neighbors over-predicted |
+|---|---|---|
+| **I'm under-predicted** | **High–High**: a pocket the model undervalues; likely a missing amenity | **High–Low**: one house worth more than its block; something about the house |
+| **I'm over-predicted** | **Low–High**: one house worth less than its block; something about the house | **Low–Low**: a pocket the model overvalues |
+
+### Global vs. local
+
+| Global Moran's I | Local Moran's I |
+|---|---|
+| one number | one number per observation |
+| Does the model's error cluster? | **Where** does it cluster? |
+
 ## Reflection
 
-
+<!-- CHANGE THIS: 3-4 sentences on what clicked this week -->
 
 ## Questions I Still Have
 
+<!-- CHANGE THIS -->

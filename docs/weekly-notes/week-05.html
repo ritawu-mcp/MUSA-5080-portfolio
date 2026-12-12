@@ -6,10 +6,10 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-09-18">
-<meta name="description" content="table function and acs data">
+<meta name="dcterms.date" content="2026-09-25">
+<meta name="description" content="Fitting a linear model, reading its output, and testing it on data it hasn’t seen">
 
-<title>Week 4:how to process geospatial data – Rita Wu - MUSA 5080 Portfolio</title>
+<title>Week 5: Linear Regression &amp; Prediction – Rita Wu - MUSA 5080 Portfolio</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -111,6 +111,35 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   }
 }</script>
 
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 </head>
 
@@ -172,7 +201,17 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul>
   <li><a href="#what-we-did" id="toc-what-we-did" class="nav-link active" data-scroll-target="#what-we-did">What We Did</a></li>
   <li><a href="#key-concepts" id="toc-key-concepts" class="nav-link" data-scroll-target="#key-concepts">Key Concepts</a></li>
-  <li><a href="#notes" id="toc-notes" class="nav-link" data-scroll-target="#notes">0925 Notes</a></li>
+  <li><a href="#class-notes-0925" id="toc-class-notes-0925" class="nav-link" data-scroll-target="#class-notes-0925">Class Notes (09/25)</a>
+  <ul class="collapse">
+  <li><a href="#the-data" id="toc-the-data" class="nav-link" data-scroll-target="#the-data">The data</a></li>
+  <li><a href="#the-general-model" id="toc-the-general-model" class="nav-link" data-scroll-target="#the-general-model">The general model</a></li>
+  <li><a href="#linear-regression" id="toc-linear-regression" class="nav-link" data-scroll-target="#linear-regression">Linear regression</a></li>
+  <li><a href="#noise-and-bias" id="toc-noise-and-bias" class="nav-link" data-scroll-target="#noise-and-bias">Noise and bias</a></li>
+  <li><a href="#fit-vs.-prediction" id="toc-fit-vs.-prediction" class="nav-link" data-scroll-target="#fit-vs.-prediction">Fit vs.&nbsp;prediction</a></li>
+  <li><a href="#cross-validation-k-fold" id="toc-cross-validation-k-fold" class="nav-link" data-scroll-target="#cross-validation-k-fold">Cross-validation (k-fold)</a></li>
+  <li><a href="#overfitting" id="toc-overfitting" class="nav-link" data-scroll-target="#overfitting">Overfitting</a></li>
+  <li><a href="#picking-features-and-checking-the-model" id="toc-picking-features-and-checking-the-model" class="nav-link" data-scroll-target="#picking-features-and-checking-the-model">Picking features and checking the model</a></li>
+  </ul></li>
   <li><a href="#reflection" id="toc-reflection" class="nav-link" data-scroll-target="#reflection">Reflection</a></li>
   <li><a href="#questions-i-still-have" id="toc-questions-i-still-have" class="nav-link" data-scroll-target="#questions-i-still-have">Questions I Still Have</a></li>
   </ul>
@@ -183,12 +222,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<div class="quarto-title-block"><div><h1 class="title">Week 4:how to process geospatial data</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
+<div class="quarto-title-block"><div><h1 class="title">Week 5: Linear Regression &amp; Prediction</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
 </div>
 
 <div>
   <div class="description">
-    table function and acs data
+    Fitting a linear model, reading its output, and testing it on data it hasn’t seen
   </div>
 </div>
 
@@ -199,7 +238,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">September 18, 2026</p>
+      <p class="date">September 25, 2026</p>
     </div>
   </div>
   
@@ -213,37 +252,259 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <section id="what-we-did" class="level2">
 <h2 class="anchored" data-anchor-id="what-we-did">What We Did</h2>
+<p>Asked <em>where does rent exceed what income would predict?</em> and used it to learn linear regression: fitting and reading <code>lm()</code> output, the difference between in-sample fit and out-of-sample prediction, train/test splits, k-fold cross-validation, and checks for overfitting and residual patterns.</p>
 </section>
 <section id="key-concepts" class="level2">
 <h2 class="anchored" data-anchor-id="key-concepts">Key Concepts</h2>
+<ul>
+<li><strong>Y = f(X) + ε</strong>: the outcome is a signal plus everything else</li>
+<li>Models range from <strong>rigid</strong> (easy to explain) to <strong>flexible</strong> (fit more patterns)</li>
+<li>Coefficients answer <strong>inference</strong> questions; ŷ answers <strong>prediction</strong> questions</li>
+<li>R² measures fit on the training data; <strong>RMSE on test data</strong> measures prediction</li>
+<li><strong>Overfitting</strong> = learning the noise; cross-validation catches it</li>
+</ul>
 </section>
-<section id="notes" class="level2">
-<h2 class="anchored" data-anchor-id="notes">0925 Notes</h2>
-<p>GEOID med_rent med_inc pct_renters pct_ba n_stations rent_cv geometery 100 1650 82000 0.71 0.64 3 9.8 (70.50, 60.9)</p>
-<p>where do rent exceed our expectation? medium income: $30000 -&gt; $1000 <code>$100000 -&gt;   $3000</code>$255000 -&gt; $6000</p>
-<p>Y = f(x) + C rent income everything else</p>
-<pre><code>      linear    lassol ridge      logistic    trees    random forest    boosting   newral networks</code></pre>
-<p>rigid —————————————————————————————————flexible (easy to exlain &amp; interpret)</p>
-<p>parametric vs.&nbsp;non-parametric assume a functional form where it intersects slope (b) y = b2 + b1*x1 +E<br>
-b1: inference y: prediction</p>
-<p>R^2</p>
-<p>about that line observation - prediction = error - least squares: minimum sum of squared errors</p>
-<p>m1 &lt;- lm(med_rent ~ med_inc, data = tracts) summary(m1) estimate SE t_value p_value intersect 690 35 18.2 &lt;2e - 16 med_inc 0.0081 0.0005 16.2 &lt;2e - 16 dollar of monthly rent per dollar of annual income in 10 thousand (81/month)</p>
-<p>Noise in Y goes in the residuals - systematic variation (not noise) - Noise in X - &gt; flatten the slope</p>
-<p>fit v. predictions - R^2: on the data it was fit to - test / train<br>
-80% 20% RMSE: Lower is better training test 19,000 -&gt; 500-400 = 100^2 29,000 -&gt; 900 - 1200 = 300^2</p>
-<p>Cross Validation (CV) K-fold - if we have 100 records 1 2 3 4 5 20 20 20 20 20 -&gt; 1 becomes the tester, rest are trainers RMSE 100</p>
-<p>1 2 3 4 5 -&gt; 2 becomes the tester, rest are trainers RMSE 300</p>
-<p>5 times, average RMSE</p>
-<p>overfitting: - perfectly fit every points, error very small - learned the noise! may fail on the test the dataset</p>
-<p>how to peak features - multicollinearity -&gt; mostly harmless, but check</p>
-<p>homoskedashic: residuals very random or can have a systematic pattern: what if residuals become bigger if the income is high</p>
+<section id="class-notes-0925" class="level2">
+<h2 class="anchored" data-anchor-id="class-notes-0925">Class Notes (09/25)</h2>
+<section id="the-data" class="level3">
+<h3 class="anchored" data-anchor-id="the-data">The data</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>GEOID</th>
+<th>med_rent</th>
+<th>med_inc</th>
+<th>pct_renters</th>
+<th>pct_ba</th>
+<th>n_stations</th>
+<th>rent_cv</th>
+<th>geometry</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>100</td>
+<td>1,650</td>
+<td>82,000</td>
+<td>0.71</td>
+<td>0.64</td>
+<td>3</td>
+<td>9.8</td>
+<td>POLYGON(…)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Question: where does rent exceed what we’d expect?</strong></p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Median income</th>
+<th>Expected rent</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>$30,000</td>
+<td>~$1,000</td>
+</tr>
+<tr class="even">
+<td>$100,000</td>
+<td>~$3,000</td>
+</tr>
+<tr class="odd">
+<td>$255,000</td>
+<td>~$6,000</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="the-general-model" class="level3">
+<h3 class="anchored" data-anchor-id="the-general-model">The general model</h3>
+<p><span class="math display">\[
+Y = f(X) + \varepsilon
+\]</span></p>
+<p>rent = f(income) + everything else</p>
+<pre><code>linear   lasso/ridge   logistic   trees   random forest   boosting   neural networks
+rigid ---------------------------------------------------------------------&gt; flexible
+(easy to explain &amp; interpret)</code></pre>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Parametric</th>
+<th>Non-parametric</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>assumes a functional form (e.g.&nbsp;a straight line)</td>
+<td>lets the data decide the shape</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="linear-regression" class="level3">
+<h3 class="anchored" data-anchor-id="linear-regression">Linear regression</h3>
+<p><span class="math display">\[
+Y = \beta_0 + \beta_1 X_1 + \varepsilon
+\]</span></p>
+<ul>
+<li>β₀: intercept (where the line crosses the y-axis)</li>
+<li>β₁: slope → used for <strong>inference</strong> (how does Y change with X?)</li>
+<li>ŷ: fitted value → used for <strong>prediction</strong></li>
+<li>R²: share of the variation in Y the model explains</li>
+</ul>
+<p><strong>Fitting the line:</strong> residual = observed − predicted. <strong>Least squares</strong> picks the line that minimizes the sum of squared residuals.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>m1 <span class="ot">&lt;-</span> <span class="fu">lm</span>(med_rent <span class="sc">~</span> med_inc, <span class="at">data =</span> tracts)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(m1)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th></th>
+<th>Estimate</th>
+<th>SE</th>
+<th>t value</th>
+<th>p value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>(Intercept)</td>
+<td>690</td>
+<td>35</td>
+<td>18.2</td>
+<td>&lt; 2e-16</td>
+</tr>
+<tr class="even">
+<td>med_inc</td>
+<td>0.0081</td>
+<td>0.0005</td>
+<td>16.2</td>
+<td>&lt; 2e-16</td>
+</tr>
+</tbody>
+</table>
+<p>Reading the slope: each extra <strong>$1 of annual income</strong> goes with <strong>$0.0081 more monthly rent</strong>, so <strong>+$10,000 income ≈ +$81/month rent</strong>.</p>
+</section>
+<section id="noise-and-bias" class="level3">
+<h3 class="anchored" data-anchor-id="noise-and-bias">Noise and bias</h3>
+<ul>
+<li><strong>Noise in Y</strong> goes into the residuals (the slope stays unbiased, just less precise)</li>
+<li><strong>Systematic patterns</strong> in the residuals are not noise: the model is missing something</li>
+<li><strong>Noise in X</strong> flattens the slope (attenuation bias)</li>
+</ul>
+</section>
+<section id="fit-vs.-prediction" class="level3">
+<h3 class="anchored" data-anchor-id="fit-vs.-prediction">Fit vs.&nbsp;prediction</h3>
+<ul>
+<li><strong>R²</strong>: how well the model fits the data it was trained on</li>
+<li><strong>Train/test split</strong>: fit on 80%, predict the other 20%, and measure <strong>RMSE</strong> (lower is better)</li>
+</ul>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Test house</th>
+<th>Actual</th>
+<th>Predicted</th>
+<th>Error²</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>500</td>
+<td>400</td>
+<td>100²</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>900</td>
+<td>1,200</td>
+<td>300²</td>
+</tr>
+</tbody>
+</table>
+<p><span class="math display">\[
+RMSE = \sqrt{\frac{1}{n}\sum (y_i - \hat y_i)^2}
+\]</span></p>
+</section>
+<section id="cross-validation-k-fold" class="level3">
+<h3 class="anchored" data-anchor-id="cross-validation-k-fold">Cross-validation (k-fold)</h3>
+<p>With 100 records and k = 5:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Round</th>
+<th>Test fold</th>
+<th>Train folds</th>
+<th>RMSE</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>1</td>
+<td>2, 3, 4, 5</td>
+<td>e.g.&nbsp;100</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>2</td>
+<td>1, 3, 4, 5</td>
+<td>e.g.&nbsp;300</td>
+</tr>
+<tr class="odd">
+<td>…</td>
+<td>…</td>
+<td>…</td>
+<td>…</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>5</td>
+<td>1, 2, 3, 4</td>
+<td>…</td>
+</tr>
+</tbody>
+</table>
+<p>Every record is used for testing once → <strong>average the 5 RMSEs</strong>.</p>
+</section>
+<section id="overfitting" class="level3">
+<h3 class="anchored" data-anchor-id="overfitting">Overfitting</h3>
+<ul>
+<li>A model that fits every point perfectly has a very small training error…</li>
+<li>…but it has <strong>learned the noise</strong>, and may fail on the test set</li>
+</ul>
+</section>
+<section id="picking-features-and-checking-the-model" class="level3">
+<h3 class="anchored" data-anchor-id="picking-features-and-checking-the-model">Picking features and checking the model</h3>
+<ul>
+<li><strong>Multicollinearity</strong> (predictors correlated with each other): mostly harmless for prediction, but check it, because it makes individual coefficients unstable</li>
+<li><strong>Homoskedastic</strong>: residuals are randomly spread at all levels of X ✅</li>
+<li><strong>Heteroskedastic</strong>: residuals follow a pattern, e.g.&nbsp;they get bigger as income rises</li>
+</ul>
+</section>
 </section>
 <section id="reflection" class="level2">
 <h2 class="anchored" data-anchor-id="reflection">Reflection</h2>
+<!-- CHANGE THIS: 3-4 sentences on what clicked this week -->
 </section>
 <section id="questions-i-still-have" class="level2">
 <h2 class="anchored" data-anchor-id="questions-i-still-have">Questions I Still Have</h2>
+<!-- CHANGE THIS -->
 
 
 <!-- -->
@@ -702,95 +963,141 @@ b1: inference y: prediction</p>
     }
   });
   </script><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Week 4:how to process geospatial data"</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="an">description:</span><span class="co"> "table function and acs data"</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="an">date:</span><span class="co"> 2026-09-18</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="fu">## What We Did</span></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="fu">## Key Concepts</span></span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="fu">## 0925 Notes</span></span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>GEOID   med_rent   med_inc   pct_renters   pct_ba   n_stations     rent_cv    geometery</span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>100     1650       82000     0.71          0.64     3              9.8        (70.50, 60.9)</span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>where do rent exceed our expectation?</span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>medium income: $30000  -&gt;   $1000</span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="in">```````````````$100000 -&gt;   $3000</span></span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a><span class="in">```````````````$255000 -&gt;   $6000</span></span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a><span class="in">Y    =   f(x)    +    C</span></span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a><span class="in">rent     income       everything else</span></span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a><span class="in"> </span></span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a><span class="in">          linear    lassol ridge      logistic    trees    random forest    boosting   newral networks</span></span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a><span class="in">rigid ---------------------------------------------------------------------------------------------------flexible</span></span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a><span class="in">(easy to exlain &amp; interpret)</span></span>
-<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a><span class="in">parametric                      vs.       non-parametric</span></span>
-<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a><span class="in">assume a functional form</span></span>
-<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a><span class="in">where it intersects</span></span>
-<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a><span class="in">slope (b)</span></span>
-<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a><span class="in">y = b2 + b1*x1 +E  </span></span>
-<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a><span class="in">b1: inference</span></span>
-<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a><span class="in">y: prediction</span></span>
-<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a><span class="in">R^2  </span></span>
-<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a><span class="in">about that line</span></span>
-<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a><span class="in">observation - prediction = error</span></span>
-<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a><span class="in">- least squares: minimum sum of squared errors</span></span>
-<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a><span class="in">m1 &lt;- lm(med_rent ~ med_inc, data = tracts)</span></span>
-<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a><span class="in">summary(m1)</span></span>
-<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a><span class="in">                 estimate      SE    t_value     p_value</span></span>
-<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a><span class="in">intersect         690         35      18.2        &lt;2e - 16</span></span>
-<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a><span class="in">med_inc           0.0081      0.0005  16.2        &lt;2e - 16</span></span>
-<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a><span class="in">                dollar of monthly rent per dollar of annual income in 10 thousand (81/month)</span></span>
-<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a><span class="in">                </span></span>
-<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a><span class="in">Noise in Y goes in the residuals</span></span>
-<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a><span class="in">- systematic variation (not noise)</span></span>
-<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a><span class="in">- Noise in X - &gt; flatten the slope</span></span>
-<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a><span class="in">fit v. predictions</span></span>
-<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a><span class="in">- R^2: on the data it was fit to</span></span>
-<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a><span class="in">- test / train  </span></span>
-<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a><span class="in">  80%                       20%                                               RMSE: Lower is better</span></span>
-<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a><span class="in">  training                  test</span></span>
-<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a><span class="in">                            19,000 -&gt; 500-400  = 100^2</span></span>
-<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a><span class="in">                            29,000 -&gt; 900 - 1200 = 300^2</span></span>
-<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a><span class="in">Cross Validation (CV)</span></span>
-<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a><span class="in">K-fold        - if we have 100 records</span></span>
-<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a><span class="in">1   2   3   4   5</span></span>
-<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a><span class="in">20  20  20  20  20         -&gt; 1 becomes the tester, rest are trainers    RMSE        100</span></span>
-<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a><span class="in">1   2   3   4   5          -&gt; 2 becomes the tester, rest are trainers    RMSE        300</span></span>
-<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a><span class="in">5 times, average RMSE</span></span>
-<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a><span class="in">overfitting: </span></span>
-<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a><span class="in">- perfectly fit every points, error very small</span></span>
-<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a><span class="in">- learned the noise! may fail on the test the dataset</span></span>
-<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a><span class="in">how to peak features</span></span>
-<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a><span class="in">- multicollinearity -&gt; mostly harmless, but check</span></span>
-<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a><span class="in">homoskedashic: residuals very random</span></span>
-<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a><span class="in">or can have a systematic pattern: what if residuals become bigger if the income is high</span></span>
-<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a><span class="in">## Reflection</span></span>
-<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a><span class="in">## Questions I Still Have</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Week 5: Linear Regression &amp; Prediction"</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="an">description:</span><span class="co"> "Fitting a linear model, reading its output, and testing it on data it hasn't seen"</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="an">date:</span><span class="co"> 2026-09-25</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="fu">## What We Did</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>Asked *where does rent exceed what income would predict?* and used it to learn linear</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>regression: fitting and reading <span class="in">`lm()`</span> output, the difference between in-sample fit and</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>out-of-sample prediction, train/test splits, k-fold cross-validation, and checks for</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>overfitting and residual patterns.</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="fu">## Key Concepts</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Y = f(X) + ε**: the outcome is a signal plus everything else</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Models range from **rigid** (easy to explain) to **flexible** (fit more patterns)</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Coefficients answer **inference** questions; ŷ answers **prediction** questions</span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>R² measures fit on the training data; **RMSE on test data** measures prediction</span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Overfitting** = learning the noise; cross-validation catches it</span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a><span class="fu">## Class Notes (09/25)</span></span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a><span class="fu">### The data</span></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> GEOID <span class="pp">|</span> med_rent <span class="pp">|</span> med_inc <span class="pp">|</span> pct_renters <span class="pp">|</span> pct_ba <span class="pp">|</span> n_stations <span class="pp">|</span> rent_cv <span class="pp">|</span> geometry <span class="pp">|</span></span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|---|---|---|---|</span></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 100 <span class="pp">|</span> 1,650 <span class="pp">|</span> 82,000 <span class="pp">|</span> 0.71 <span class="pp">|</span> 0.64 <span class="pp">|</span> 3 <span class="pp">|</span> 9.8 <span class="pp">|</span> POLYGON(…) <span class="pp">|</span></span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a>**Question: where does rent exceed what we'd expect?**</span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Median income <span class="pp">|</span> Expected rent <span class="pp">|</span></span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> $30,000 <span class="pp">|</span> ~$1,000 <span class="pp">|</span></span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> $100,000 <span class="pp">|</span> ~$3,000 <span class="pp">|</span></span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> $255,000 <span class="pp">|</span> ~$6,000 <span class="pp">|</span></span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a><span class="fu">### The general model</span></span>
+<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a>Y = f(X) + \varepsilon</span>
+<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a>rent = f(income) + everything else</span>
+<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a><span class="in">linear   lasso/ridge   logistic   trees   random forest   boosting   neural networks</span></span>
+<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a><span class="in">rigid ---------------------------------------------------------------------&gt; flexible</span></span>
+<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a><span class="in">(easy to explain &amp; interpret)</span></span>
+<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-51"><a href="#cb3-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-52"><a href="#cb3-52" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Parametric <span class="pp">|</span> Non-parametric <span class="pp">|</span></span>
+<span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
+<span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> assumes a functional form (e.g. a straight line) <span class="pp">|</span> lets the data decide the shape <span class="pp">|</span></span>
+<span id="cb3-55"><a href="#cb3-55" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-56"><a href="#cb3-56" aria-hidden="true" tabindex="-1"></a><span class="fu">### Linear regression</span></span>
+<span id="cb3-57"><a href="#cb3-57" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-58"><a href="#cb3-58" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-59"><a href="#cb3-59" aria-hidden="true" tabindex="-1"></a>Y = \beta_0 + \beta_1 X_1 + \varepsilon</span>
+<span id="cb3-60"><a href="#cb3-60" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-61"><a href="#cb3-61" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-62"><a href="#cb3-62" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>β₀: intercept (where the line crosses the y-axis)</span>
+<span id="cb3-63"><a href="#cb3-63" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>β₁: slope → used for **inference** (how does Y change with X?)</span>
+<span id="cb3-64"><a href="#cb3-64" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>ŷ: fitted value → used for **prediction**</span>
+<span id="cb3-65"><a href="#cb3-65" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>R²: share of the variation in Y the model explains</span>
+<span id="cb3-66"><a href="#cb3-66" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-67"><a href="#cb3-67" aria-hidden="true" tabindex="-1"></a>**Fitting the line:** residual = observed − predicted. **Least squares** picks the line</span>
+<span id="cb3-68"><a href="#cb3-68" aria-hidden="true" tabindex="-1"></a>that minimizes the sum of squared residuals.</span>
+<span id="cb3-69"><a href="#cb3-69" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-70"><a href="#cb3-70" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb3-71"><a href="#cb3-71" aria-hidden="true" tabindex="-1"></a>m1 <span class="ot">&lt;-</span> <span class="fu">lm</span>(med_rent <span class="sc">~</span> med_inc, <span class="at">data =</span> tracts)</span>
+<span id="cb3-72"><a href="#cb3-72" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(m1)</span>
+<span id="cb3-73"><a href="#cb3-73" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-74"><a href="#cb3-74" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-75"><a href="#cb3-75" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="pp">|</span> Estimate <span class="pp">|</span> SE <span class="pp">|</span> t value <span class="pp">|</span> p value <span class="pp">|</span></span>
+<span id="cb3-76"><a href="#cb3-76" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|---|</span></span>
+<span id="cb3-77"><a href="#cb3-77" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> (Intercept) <span class="pp">|</span> 690 <span class="pp">|</span> 35 <span class="pp">|</span> 18.2 <span class="pp">|</span> &lt; 2e-16 <span class="pp">|</span></span>
+<span id="cb3-78"><a href="#cb3-78" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> med_inc <span class="pp">|</span> 0.0081 <span class="pp">|</span> 0.0005 <span class="pp">|</span> 16.2 <span class="pp">|</span> &lt; 2e-16 <span class="pp">|</span></span>
+<span id="cb3-79"><a href="#cb3-79" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-80"><a href="#cb3-80" aria-hidden="true" tabindex="-1"></a>Reading the slope: each extra **$1 of annual income** goes with **$0.0081 more monthly</span>
+<span id="cb3-81"><a href="#cb3-81" aria-hidden="true" tabindex="-1"></a>rent**, so **+$10,000 income ≈ +$81/month rent**.</span>
+<span id="cb3-82"><a href="#cb3-82" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-83"><a href="#cb3-83" aria-hidden="true" tabindex="-1"></a><span class="fu">### Noise and bias</span></span>
+<span id="cb3-84"><a href="#cb3-84" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-85"><a href="#cb3-85" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Noise in Y** goes into the residuals (the slope stays unbiased, just less precise)</span>
+<span id="cb3-86"><a href="#cb3-86" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Systematic patterns** in the residuals are not noise: the model is missing something</span>
+<span id="cb3-87"><a href="#cb3-87" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Noise in X** flattens the slope (attenuation bias)</span>
+<span id="cb3-88"><a href="#cb3-88" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-89"><a href="#cb3-89" aria-hidden="true" tabindex="-1"></a><span class="fu">### Fit vs. prediction</span></span>
+<span id="cb3-90"><a href="#cb3-90" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-91"><a href="#cb3-91" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**R²**: how well the model fits the data it was trained on</span>
+<span id="cb3-92"><a href="#cb3-92" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Train/test split**: fit on 80%, predict the other 20%, and measure **RMSE**</span>
+<span id="cb3-93"><a href="#cb3-93" aria-hidden="true" tabindex="-1"></a>  (lower is better)</span>
+<span id="cb3-94"><a href="#cb3-94" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-95"><a href="#cb3-95" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Test house <span class="pp">|</span> Actual <span class="pp">|</span> Predicted <span class="pp">|</span> Error² <span class="pp">|</span></span>
+<span id="cb3-96"><a href="#cb3-96" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|</span></span>
+<span id="cb3-97"><a href="#cb3-97" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 1 <span class="pp">|</span> 500 <span class="pp">|</span> 400 <span class="pp">|</span> 100² <span class="pp">|</span></span>
+<span id="cb3-98"><a href="#cb3-98" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2 <span class="pp">|</span> 900 <span class="pp">|</span> 1,200 <span class="pp">|</span> 300² <span class="pp">|</span></span>
+<span id="cb3-99"><a href="#cb3-99" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-100"><a href="#cb3-100" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-101"><a href="#cb3-101" aria-hidden="true" tabindex="-1"></a>RMSE = \sqrt{\frac{1}{n}\sum (y_i - \hat y_i)^2}</span>
+<span id="cb3-102"><a href="#cb3-102" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb3-103"><a href="#cb3-103" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-104"><a href="#cb3-104" aria-hidden="true" tabindex="-1"></a><span class="fu">### Cross-validation (k-fold)</span></span>
+<span id="cb3-105"><a href="#cb3-105" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-106"><a href="#cb3-106" aria-hidden="true" tabindex="-1"></a>With 100 records and k = 5:</span>
+<span id="cb3-107"><a href="#cb3-107" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-108"><a href="#cb3-108" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Round <span class="pp">|</span> Test fold <span class="pp">|</span> Train folds <span class="pp">|</span> RMSE <span class="pp">|</span></span>
+<span id="cb3-109"><a href="#cb3-109" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|</span></span>
+<span id="cb3-110"><a href="#cb3-110" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 1 <span class="pp">|</span> 1 <span class="pp">|</span> 2, 3, 4, 5 <span class="pp">|</span> e.g. 100 <span class="pp">|</span></span>
+<span id="cb3-111"><a href="#cb3-111" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2 <span class="pp">|</span> 2 <span class="pp">|</span> 1, 3, 4, 5 <span class="pp">|</span> e.g. 300 <span class="pp">|</span></span>
+<span id="cb3-112"><a href="#cb3-112" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> … <span class="pp">|</span> … <span class="pp">|</span> … <span class="pp">|</span> … <span class="pp">|</span></span>
+<span id="cb3-113"><a href="#cb3-113" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 5 <span class="pp">|</span> 5 <span class="pp">|</span> 1, 2, 3, 4 <span class="pp">|</span> … <span class="pp">|</span></span>
+<span id="cb3-114"><a href="#cb3-114" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-115"><a href="#cb3-115" aria-hidden="true" tabindex="-1"></a>Every record is used for testing once → **average the 5 RMSEs**.</span>
+<span id="cb3-116"><a href="#cb3-116" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-117"><a href="#cb3-117" aria-hidden="true" tabindex="-1"></a><span class="fu">### Overfitting</span></span>
+<span id="cb3-118"><a href="#cb3-118" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-119"><a href="#cb3-119" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>A model that fits every point perfectly has a very small training error…</span>
+<span id="cb3-120"><a href="#cb3-120" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>…but it has **learned the noise**, and may fail on the test set</span>
+<span id="cb3-121"><a href="#cb3-121" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-122"><a href="#cb3-122" aria-hidden="true" tabindex="-1"></a><span class="fu">### Picking features and checking the model</span></span>
+<span id="cb3-123"><a href="#cb3-123" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-124"><a href="#cb3-124" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Multicollinearity** (predictors correlated with each other): mostly harmless for</span>
+<span id="cb3-125"><a href="#cb3-125" aria-hidden="true" tabindex="-1"></a>  prediction, but check it, because it makes individual coefficients unstable</span>
+<span id="cb3-126"><a href="#cb3-126" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Homoskedastic**: residuals are randomly spread at all levels of X ✅</span>
+<span id="cb3-127"><a href="#cb3-127" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Heteroskedastic**: residuals follow a pattern, e.g. they get bigger as income rises</span>
+<span id="cb3-128"><a href="#cb3-128" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-129"><a href="#cb3-129" aria-hidden="true" tabindex="-1"></a><span class="fu">## Reflection</span></span>
+<span id="cb3-130"><a href="#cb3-130" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-131"><a href="#cb3-131" aria-hidden="true" tabindex="-1"></a><span class="co">&lt;!-- CHANGE THIS: 3-4 sentences on what clicked this week --&gt;</span></span>
+<span id="cb3-132"><a href="#cb3-132" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-133"><a href="#cb3-133" aria-hidden="true" tabindex="-1"></a><span class="fu">## Questions I Still Have</span></span>
+<span id="cb3-134"><a href="#cb3-134" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-135"><a href="#cb3-135" aria-hidden="true" tabindex="-1"></a><span class="co">&lt;!-- CHANGE THIS --&gt;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 

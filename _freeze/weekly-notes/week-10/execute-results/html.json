@@ -1,8 +1,8 @@
 {
-  "hash": "7cc7aa82a28aaa0c8f0477c363a08fe4",
+  "hash": "ff3a145604299d9c69e0cf68d5fdc7da",
   "result": {
     "engine": "knitr",
-    "markdown": "---\ntitle: \"Week 4:how to process geospatial data\"\ndescription: \"table function and acs data\"\ndate: 2026-09-18\n---\n\n## What We Did\n\n\n\n## Key Concepts\n\n\n\n## 0925 Notes\n\n::: {.cell}\n\n```{.r .cell-code}\nknitr::include_graphics('C:/Users/Studio/Desktop/Upenn/2026 fall/MUSA 5080/class_portfolio/weekly-notes/1.png')\n```\n\n::: {.cell-output-display}\n![](1.png){width=960}\n:::\n:::\n\n",
+    "markdown": "---\ntitle: \"Week 10\"\ndescription: \"CHANGE THIS: one line on this week's topic\"\ndate: 2026-10-30\n---\n\n\n## Class Notes (10/30)\n\n<!-- Images live in the same folder as this .qmd. Relative paths work on any computer and on GitHub Pages. -->\n\n\n::: {.cell}\n::: {.cell-output-display}\n![](1.png){width=100%}\n:::\n:::\n\n\n\n::: {.cell}\n::: {.cell-output-display}\n![](week 10.jpg){width=100%}\n:::\n:::\n\n\n、\n",
     "supporting": [],
     "filters": [
       "rmarkdown/pagebreak.lua"

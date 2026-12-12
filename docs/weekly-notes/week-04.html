@@ -7,9 +7,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="dcterms.date" content="2026-09-18">
-<meta name="description" content="table function and acs data">
+<meta name="description" content="Joins, coordinate reference systems, and spatial operations with sf">
 
-<title>Week 4:how to process geospatial data – Rita Wu - MUSA 5080 Portfolio</title>
+<title>Week 4: Processing Geospatial Data – Rita Wu - MUSA 5080 Portfolio</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -172,7 +172,17 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul>
   <li><a href="#what-we-did" id="toc-what-we-did" class="nav-link active" data-scroll-target="#what-we-did">What We Did</a></li>
   <li><a href="#key-concepts" id="toc-key-concepts" class="nav-link" data-scroll-target="#key-concepts">Key Concepts</a></li>
-  <li><a href="#notes" id="toc-notes" class="nav-link" data-scroll-target="#notes">0904 Notes</a></li>
+  <li><a href="#class-notes-0918" id="toc-class-notes-0918" class="nav-link" data-scroll-target="#class-notes-0918">Class Notes (09/18)</a>
+  <ul class="collapse">
+  <li><a href="#joining-tables" id="toc-joining-tables" class="nav-link" data-scroll-target="#joining-tables">Joining tables</a></li>
+  <li><a href="#spatial-data-in-r" id="toc-spatial-data-in-r" class="nav-link" data-scroll-target="#spatial-data-in-r">Spatial data in R</a></li>
+  <li><a href="#coordinate-reference-systems-crs" id="toc-coordinate-reference-systems-crs" class="nav-link" data-scroll-target="#coordinate-reference-systems-crs">Coordinate Reference Systems (CRS)</a></li>
+  <li><a href="#common-epsg-codes" id="toc-common-epsg-codes" class="nav-link" data-scroll-target="#common-epsg-codes">Common EPSG codes</a></li>
+  <li><a href="#working-with-crs-in-r" id="toc-working-with-crs-in-r" class="nav-link" data-scroll-target="#working-with-crs-in-r">Working with CRS in R</a></li>
+  <li><a href="#spatial-predicates" id="toc-spatial-predicates" class="nav-link" data-scroll-target="#spatial-predicates">Spatial predicates</a></li>
+  <li><a href="#spatial-operations" id="toc-spatial-operations" class="nav-link" data-scroll-target="#spatial-operations">Spatial operations</a></li>
+  </ul></li>
+  <li><a href="#reflection" id="toc-reflection" class="nav-link" data-scroll-target="#reflection">Reflection</a></li>
   <li><a href="#questions-i-still-have" id="toc-questions-i-still-have" class="nav-link" data-scroll-target="#questions-i-still-have">Questions I Still Have</a></li>
   </ul>
 </nav>
@@ -182,12 +192,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<div class="quarto-title-block"><div><h1 class="title">Week 4:how to process geospatial data</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
+<div class="quarto-title-block"><div><h1 class="title">Week 4: Processing Geospatial Data</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
 </div>
 
 <div>
   <div class="description">
-    table function and acs data
+    Joins, coordinate reference systems, and spatial operations with sf
   </div>
 </div>
 
@@ -212,33 +222,301 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <section id="what-we-did" class="level2">
 <h2 class="anchored" data-anchor-id="what-we-did">What We Did</h2>
+<p>Joined tables by GEOID, brought geometry into R with <code>sf</code>, learned how coordinate reference systems and projections work, and practiced spatial predicates and operations such as buffers, intersections, and spatial joins.</p>
 </section>
 <section id="key-concepts" class="level2">
 <h2 class="anchored" data-anchor-id="key-concepts">Key Concepts</h2>
+<ul>
+<li><strong>Join keys must match in type</strong>: both GEOIDs need to be character, for example</li>
+<li><strong>Geographic CRS</strong> = degrees on a 3D ellipsoid; <strong>projected CRS</strong> = x/y on a flat plane in feet or meters</li>
+<li>Every projection distorts something: shape, area, distance, or direction</li>
+<li><code>st_set_crs()</code> <strong>labels</strong> data; <code>st_transform()</code> <strong>converts</strong> it</li>
+<li>Distances and buffers use the <strong>units of the layer’s CRS</strong>, so check with <code>st_crs()</code> first</li>
+</ul>
 </section>
-<section id="notes" class="level2">
-<h2 class="anchored" data-anchor-id="notes">0904 Notes</h2>
-<p>Geoid med_income_23 Geoid med_income_15 100 82000 100 61000 200 31000 200 27000 300 45000 400 39000</p>
-<p>GEOID must be the same (types of variable, like both integer) left_join(income_23, income_15, by = “GEOID”)</p>
-<p>Geoid med_income_23 med_income_25 Geometery 100 82000 61000 Ploygon (75.37, 37.12) 200 31000 27000 300 45000 NA</p>
-<p>get_acs(, geometery = TRUE)</p>
-<p>GIS: shp, gdb, spacial data: sf: simple functions</p>
-<p>coordinate reference systems (CRS) Geographic<br>
-united degrees (angular)<br>
-3d ellipsoid that try to simplify the earth surface + LOCATION clark 1866 + meades ranch, KS -&gt; North American Datum of 1927 (NAD 27) lat:equator + 90 Long: 0-180 NAD 83 (earth centered) WGS 84 (GPS standard)</p>
-<p>align your dataset when project the dataset: shapes, areas, distance, disrector can all be wrong cylindrical: the countries on the side (NOT EQUATOR) becomes bigger. equator: line of tangency, no distortion transverse cylindrical conic projection: good for northen countries (if from top) do not use a flat projection for US Planar,</p>
-<p>Projected coordinate systems - and x-y plan - state plane - units: ft or meter - good for local mapping</p>
-<p>EPSG NAME units 2272 PA south State Plane US feet or US meters UTM 60 zones, no negative numbers 5070 alber equal area meters 4326 WGS 84 degrees 4269 NAD 83 degrees</p>
-<p>How can we change the ordinance: - st_crs(data) tells you what projection the data is on, need to know the units - st_set_crs() -&gt; 2272 adding the correct label, only when it is missing or wrong - st_transform () change coordinate system</p>
-<p>st_buffer(station, 500) 500 is in the units of the layer</p>
-<p>——|—-| A | B | | | |–| | | |C | | | |–| | | ——|—-| A,B A,C B,C st_intersect() T T F St_touches() T F F St_within() F T F</p>
-<p>example: how many tract near (0.5 mile) from the station st_filter() -&gt; count of tracts that are completely within the buffer st_intersection() -&gt; shapes change, break the shape up whenever it runs the command. more shapes st_union() -&gt; everything</p>
-<p>st_join(stations, tracts) -&gt; assign the tract attribute to the station st_distance() -&gt; returns a matrix with the distance between all the stations and tracts</p>
-<pre><code>        1 2 3 4 5 tracts</code></pre>
-<p>stations 1 2 3 4 5 ## Reflection</p>
+<section id="class-notes-0918" class="level2">
+<h2 class="anchored" data-anchor-id="class-notes-0918">Class Notes (09/18)</h2>
+<section id="joining-tables" class="level3">
+<h3 class="anchored" data-anchor-id="joining-tables">Joining tables</h3>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>GEOID</th>
+<th>med_income_23</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>100</td>
+<td>82,000</td>
+</tr>
+<tr class="even">
+<td>200</td>
+<td>31,000</td>
+</tr>
+<tr class="odd">
+<td>300</td>
+<td>45,000</td>
+</tr>
+</tbody>
+</table>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>GEOID</th>
+<th>med_income_15</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>100</td>
+<td>61,000</td>
+</tr>
+<tr class="even">
+<td>200</td>
+<td>27,000</td>
+</tr>
+<tr class="odd">
+<td>400</td>
+<td>39,000</td>
+</tr>
+</tbody>
+</table>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">left_join</span>(income_23, income_15, <span class="at">by =</span> <span class="st">"GEOID"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>GEOID</th>
+<th>med_income_23</th>
+<th>med_income_15</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>100</td>
+<td>82,000</td>
+<td>61,000</td>
+</tr>
+<tr class="even">
+<td>200</td>
+<td>31,000</td>
+<td>27,000</td>
+</tr>
+<tr class="odd">
+<td>300</td>
+<td>45,000</td>
+<td>NA</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>The GEOID columns must be the <strong>same type</strong> in both tables</li>
+<li><code>left_join</code> keeps every row of the left table; no match → <code>NA</code></li>
+</ul>
+</section>
+<section id="spatial-data-in-r" class="level3">
+<h3 class="anchored" data-anchor-id="spatial-data-in-r">Spatial data in R</h3>
+<ul>
+<li>GIS formats: shapefile (<code>.shp</code>), geodatabase (<code>.gdb</code>), GeoJSON…</li>
+<li><code>sf</code> = <strong>simple features</strong>: a data frame with a <code>geometry</code> column</li>
+<li><code>get_acs(..., geometry = TRUE)</code> returns census data with polygons attached</li>
+</ul>
+</section>
+<section id="coordinate-reference-systems-crs" class="level3">
+<h3 class="anchored" data-anchor-id="coordinate-reference-systems-crs">Coordinate Reference Systems (CRS)</h3>
+<p><strong>Geographic CRS</strong>: units are degrees (angular)</p>
+<ul>
+<li>A 3D ellipsoid that approximates the Earth’s surface, plus an anchor point (a datum)</li>
+<li>Clarke 1866 ellipsoid + Meades Ranch, KS → <strong>NAD 27</strong> (North American Datum of 1927)</li>
+<li><strong>NAD 83</strong>: Earth-centered</li>
+<li><strong>WGS 84</strong>: the GPS standard</li>
+<li>Latitude: 0 at the equator to ±90; longitude: 0 to ±180</li>
+</ul>
+<p><strong>Projecting</strong> the globe onto a flat surface distorts <strong>shape, area, distance, or direction</strong>. You can’t preserve them all.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Projection family</th>
+<th>Where it’s accurate</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Cylindrical (e.g.&nbsp;Mercator)</td>
+<td>along the equator (line of tangency)</td>
+<td>areas away from the equator look too big</td>
+</tr>
+<tr class="even">
+<td>Transverse cylindrical (e.g.&nbsp;UTM)</td>
+<td>along a north–south line</td>
+<td>good for narrow zones</td>
+</tr>
+<tr class="odd">
+<td>Conic (e.g.&nbsp;Albers)</td>
+<td>mid-latitudes</td>
+<td>good for wide east–west areas like the US</td>
+</tr>
+<tr class="even">
+<td>Planar / azimuthal</td>
+<td>around one point</td>
+<td>good for polar regions</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Projected CRS</strong>: an x–y plane, units in feet or meters, good for local mapping (e.g.&nbsp;State Plane, UTM).</p>
+</section>
+<section id="common-epsg-codes" class="level3">
+<h3 class="anchored" data-anchor-id="common-epsg-codes">Common EPSG codes</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>EPSG</th>
+<th>Name</th>
+<th>Units</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>2272</td>
+<td>NAD83 / Pennsylvania South (State Plane)</td>
+<td>US feet</td>
+</tr>
+<tr class="even">
+<td>326xx</td>
+<td>WGS 84 / UTM: 60 zones, no negative coordinates (e.g.&nbsp;32618 = zone 18N, Philadelphia)</td>
+<td>meters</td>
+</tr>
+<tr class="odd">
+<td>5070</td>
+<td>NAD83 / CONUS Albers Equal Area</td>
+<td>meters</td>
+</tr>
+<tr class="even">
+<td>4326</td>
+<td>WGS 84</td>
+<td>degrees</td>
+</tr>
+<tr class="odd">
+<td>4269</td>
+<td>NAD 83</td>
+<td>degrees</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="working-with-crs-in-r" class="level3">
+<h3 class="anchored" data-anchor-id="working-with-crs-in-r">Working with CRS in R</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">st_crs</span>(data)              <span class="co"># what CRS is this? what are its units?</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">st_set_crs</span>(data, <span class="dv">2272</span>)    <span class="co"># add the correct LABEL, only when it is missing or wrong</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="fu">st_transform</span>(data, <span class="dv">2272</span>)  <span class="co"># actually CONVERT the coordinates to a new CRS</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>Always align datasets</strong> to the same CRS before combining them.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">st_buffer</span>(stations, <span class="dv">500</span>)  <span class="co"># 500 is in the layer's units (feet in EPSG 2272)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="spatial-predicates" class="level3">
+<h3 class="anchored" data-anchor-id="spatial-predicates">Spatial predicates</h3>
+<pre><code>------|----|
+ A    | B  |
+      |    |
+ |--| |    |
+ |C | |    |
+ |--| |    |
+------|----|</code></pre>
+<p>A and B share an edge; C sits inside A.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th></th>
+<th>A, B</th>
+<th>A, C</th>
+<th>B, C</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>st_intersects()</code></td>
+<td>T</td>
+<td>T</td>
+<td>F</td>
+</tr>
+<tr class="even">
+<td><code>st_touches()</code></td>
+<td>T</td>
+<td>F</td>
+<td>F</td>
+</tr>
+<tr class="odd">
+<td><code>st_within()</code> (C within A)</td>
+<td>F</td>
+<td>T</td>
+<td>F</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="spatial-operations" class="level3">
+<h3 class="anchored" data-anchor-id="spatial-operations">Spatial operations</h3>
+<p>Example question: <em>how many tracts are within 0.5 mile of a station?</em></p>
+<ul>
+<li><code>st_filter(tracts, buffer)</code>: keeps the tracts that meet the buffer (by default <code>st_intersects</code>; use <code>.predicate = st_within</code> for completely-within)</li>
+<li><code>st_intersection()</code>: <strong>cuts</strong> shapes where they overlap, so you get more, smaller shapes</li>
+<li><code>st_union()</code>: dissolves everything into one shape</li>
+<li><code>st_join(stations, tracts)</code>: gives each station the attributes of the tract it falls in</li>
+<li><code>st_distance(stations, tracts)</code>: returns a <strong>matrix</strong> of distances between every station and every tract</li>
+</ul>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th></th>
+<th>tract 1</th>
+<th>tract 2</th>
+<th>tract 3</th>
+<th>…</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>station 1</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="even">
+<td>station 2</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>…</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+<section id="reflection" class="level2">
+<h2 class="anchored" data-anchor-id="reflection">Reflection</h2>
+<!-- CHANGE THIS: 3-4 sentences on what clicked this week -->
 </section>
 <section id="questions-i-still-have" class="level2">
 <h2 class="anchored" data-anchor-id="questions-i-still-have">Questions I Still Have</h2>
+<!-- CHANGE THIS -->
 
 
 <!-- -->
@@ -697,117 +975,154 @@ united degrees (angular)<br>
     }
   });
   </script><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Week 4:how to process geospatial data"</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="an">description:</span><span class="co"> "table function and acs data"</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="an">date:</span><span class="co"> 2026-09-18</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="fu">## What We Did</span></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="fu">## Key Concepts</span></span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="fu">## 0904 Notes</span></span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>Geoid    med_income_23                  Geoid   med_income_15</span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>100     82000                           100     61000</span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>200     31000                           200     27000</span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>300     45000                           400     39000</span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>GEOID must be the same (types of variable, like both integer)</span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>left_join(income_23, income_15, by = "GEOID")</span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>Geoid   med_income_23     med_income_25   Geometery</span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>100     82000             61000           Ploygon (75.37, 37.12)</span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>200     31000             27000</span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>300     45000             NA</span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>get_acs(, geometery = TRUE)</span>
-<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>GIS: shp, gdb, </span>
-<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>spacial data: sf: simple functions</span>
-<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>coordinate reference systems (CRS)</span>
-<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>    Geographic                              </span>
-<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>    united degrees (angular)   </span>
-<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>    3d ellipsoid that try to simplify the earth surface + LOCATION</span>
-<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>    clark 1866 + meades ranch, KS -&gt; North American Datum of 1927 (NAD 27)</span>
-<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>    lat:equator + 90</span>
-<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a>    Long: 0-180 </span>
-<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>    NAD 83 (earth centered)</span>
-<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a>    WGS 84 (GPS standard)</span>
-<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a>align your dataset</span>
-<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a>when project the dataset: shapes, areas, distance, disrector can all be wrong</span>
-<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a>cylindrical: the countries on the side (NOT EQUATOR) becomes bigger. equator: line of tangency, no distortion </span>
-<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>transverse cylindrical </span>
-<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a>conic projection: good for northen countries (if from top)</span>
-<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a>do not use a flat projection for US</span>
-<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a>Planar, </span>
-<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a>Projected coordinate systems</span>
-<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>and x-y plan</span>
-<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>state plane</span>
-<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>units: ft or meter</span>
-<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>good for local mapping</span>
-<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a>EPSG        NAME                      units</span>
-<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a>2272        PA south State Plane      US feet or US meters</span>
-<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a>UTM         60 zones, no negative numbers</span>
-<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a>5070        alber equal area         meters</span>
-<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a>4326        WGS 84                    degrees</span>
-<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a>4269        NAD 83                    degrees</span>
-<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a>How can we change the ordinance:</span>
-<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>st_crs(data)</span>
-<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a>tells you what projection the data is on, need to know the units</span>
-<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>st_set_crs() -&gt; 2272</span>
-<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a>  adding the correct label, only when it is missing or wrong</span>
-<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>st_transform ()</span>
-<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a>  change coordinate system</span>
-<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a>  </span>
-<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a>st_buffer(station, 500)</span>
-<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a>500 is in the units of the layer</span>
-<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a>------|----|</span>
-<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a> A    | B  |</span>
-<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a>      <span class="pp">|</span>    <span class="pp">|</span></span>
-<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a> <span class="pp">|</span>--<span class="pp">|</span> <span class="pp">|</span>    <span class="pp">|</span></span>
-<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a> <span class="pp">|</span>C <span class="pp">|</span> <span class="pp">|</span>    <span class="pp">|</span></span>
-<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a> <span class="pp">|</span>--<span class="pp">|</span> <span class="pp">|</span>    <span class="pp">|</span></span>
-<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a>------|----|</span>
-<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a>                  A,B     A,C     B,C</span>
-<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a>st_intersect()    T       T      F</span>
-<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a>St_touches()      T       F      F</span>
-<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a>St_within()       F       T      F</span>
-<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a>example: how many tract near (0.5 mile) from the station</span>
-<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a>st_filter()  -&gt; count of tracts that are completely within the buffer</span>
-<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a>st_intersection()  -&gt; shapes change, break the shape up whenever it runs the command. more shapes</span>
-<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a>st_union() -&gt; everything </span>
-<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a>st_join(stations, tracts) -&gt; assign the tract attribute to the station </span>
-<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a>st_distance() -&gt; returns a matrix with the distance between all the stations and tracts</span>
-<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a><span class="in">            1 2 3 4 5 tracts</span></span>
-<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a>stations 1</span>
-<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a>         2</span>
-<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a>         3</span>
-<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a>         4</span>
-<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a>         5</span>
-<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a><span class="fu">## Reflection</span></span>
-<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a><span class="fu">## Questions I Still Have</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Week 4: Processing Geospatial Data"</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="an">description:</span><span class="co"> "Joins, coordinate reference systems, and spatial operations with sf"</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="an">date:</span><span class="co"> 2026-09-18</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="fu">## What We Did</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>Joined tables by GEOID, brought geometry into R with <span class="in">`sf`</span>, learned how coordinate</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>reference systems and projections work, and practiced spatial predicates and operations</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>such as buffers, intersections, and spatial joins.</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a><span class="fu">## Key Concepts</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Join keys must match in type**: both GEOIDs need to be character, for example</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Geographic CRS** = degrees on a 3D ellipsoid; **projected CRS** = x/y on a flat plane</span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>  in feet or meters</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Every projection distorts something: shape, area, distance, or direction</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`st_set_crs()`</span> **labels** data; `st_transform()` **converts** it</span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Distances and buffers use the **units of the layer's CRS**, so check with <span class="in">`st_crs()`</span> first</span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a><span class="fu">## Class Notes (09/18)</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a><span class="fu">### Joining tables</span></span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> GEOID <span class="pp">|</span> med_income_23 <span class="pp">|</span></span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 100 <span class="pp">|</span> 82,000 <span class="pp">|</span></span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 200 <span class="pp">|</span> 31,000 <span class="pp">|</span></span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 300 <span class="pp">|</span> 45,000 <span class="pp">|</span></span>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> GEOID <span class="pp">|</span> med_income_15 <span class="pp">|</span></span>
+<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
+<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 100 <span class="pp">|</span> 61,000 <span class="pp">|</span></span>
+<span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 200 <span class="pp">|</span> 27,000 <span class="pp">|</span></span>
+<span id="cb5-36"><a href="#cb5-36" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 400 <span class="pp">|</span> 39,000 <span class="pp">|</span></span>
+<span id="cb5-37"><a href="#cb5-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-38"><a href="#cb5-38" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb5-39"><a href="#cb5-39" aria-hidden="true" tabindex="-1"></a><span class="fu">left_join</span>(income_23, income_15, <span class="at">by =</span> <span class="st">"GEOID"</span>)</span>
+<span id="cb5-40"><a href="#cb5-40" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb5-41"><a href="#cb5-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-42"><a href="#cb5-42" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> GEOID <span class="pp">|</span> med_income_23 <span class="pp">|</span> med_income_15 <span class="pp">|</span></span>
+<span id="cb5-43"><a href="#cb5-43" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
+<span id="cb5-44"><a href="#cb5-44" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 100 <span class="pp">|</span> 82,000 <span class="pp">|</span> 61,000 <span class="pp">|</span></span>
+<span id="cb5-45"><a href="#cb5-45" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 200 <span class="pp">|</span> 31,000 <span class="pp">|</span> 27,000 <span class="pp">|</span></span>
+<span id="cb5-46"><a href="#cb5-46" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 300 <span class="pp">|</span> 45,000 <span class="pp">|</span> NA <span class="pp">|</span></span>
+<span id="cb5-47"><a href="#cb5-47" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-48"><a href="#cb5-48" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The GEOID columns must be the **same type** in both tables</span>
+<span id="cb5-49"><a href="#cb5-49" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`left_join`</span> keeps every row of the left table; no match → <span class="in">`NA`</span></span>
+<span id="cb5-50"><a href="#cb5-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-51"><a href="#cb5-51" aria-hidden="true" tabindex="-1"></a><span class="fu">### Spatial data in R</span></span>
+<span id="cb5-52"><a href="#cb5-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-53"><a href="#cb5-53" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>GIS formats: shapefile (<span class="in">`.shp`</span>), geodatabase (<span class="in">`.gdb`</span>), GeoJSON…</span>
+<span id="cb5-54"><a href="#cb5-54" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`sf`</span> = **simple features**: a data frame with a <span class="in">`geometry`</span> column</span>
+<span id="cb5-55"><a href="#cb5-55" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`get_acs(..., geometry = TRUE)`</span> returns census data with polygons attached</span>
+<span id="cb5-56"><a href="#cb5-56" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-57"><a href="#cb5-57" aria-hidden="true" tabindex="-1"></a><span class="fu">### Coordinate Reference Systems (CRS)</span></span>
+<span id="cb5-58"><a href="#cb5-58" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-59"><a href="#cb5-59" aria-hidden="true" tabindex="-1"></a>**Geographic CRS**: units are degrees (angular)</span>
+<span id="cb5-60"><a href="#cb5-60" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-61"><a href="#cb5-61" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>A 3D ellipsoid that approximates the Earth's surface, plus an anchor point (a datum)</span>
+<span id="cb5-62"><a href="#cb5-62" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Clarke 1866 ellipsoid + Meades Ranch, KS → **NAD 27** (North American Datum of 1927)</span>
+<span id="cb5-63"><a href="#cb5-63" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**NAD 83**: Earth-centered</span>
+<span id="cb5-64"><a href="#cb5-64" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**WGS 84**: the GPS standard</span>
+<span id="cb5-65"><a href="#cb5-65" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Latitude: 0 at the equator to ±90; longitude: 0 to ±180</span>
+<span id="cb5-66"><a href="#cb5-66" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-67"><a href="#cb5-67" aria-hidden="true" tabindex="-1"></a>**Projecting** the globe onto a flat surface distorts **shape, area, distance, or</span>
+<span id="cb5-68"><a href="#cb5-68" aria-hidden="true" tabindex="-1"></a>direction**. You can't preserve them all.</span>
+<span id="cb5-69"><a href="#cb5-69" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-70"><a href="#cb5-70" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Projection family <span class="pp">|</span> Where it's accurate <span class="pp">|</span> Notes <span class="pp">|</span></span>
+<span id="cb5-71"><a href="#cb5-71" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
+<span id="cb5-72"><a href="#cb5-72" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Cylindrical (e.g. Mercator) <span class="pp">|</span> along the equator (line of tangency) <span class="pp">|</span> areas away from the equator look too big <span class="pp">|</span></span>
+<span id="cb5-73"><a href="#cb5-73" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Transverse cylindrical (e.g. UTM) <span class="pp">|</span> along a north–south line <span class="pp">|</span> good for narrow zones <span class="pp">|</span></span>
+<span id="cb5-74"><a href="#cb5-74" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Conic (e.g. Albers) <span class="pp">|</span> mid-latitudes <span class="pp">|</span> good for wide east–west areas like the US <span class="pp">|</span></span>
+<span id="cb5-75"><a href="#cb5-75" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Planar / azimuthal <span class="pp">|</span> around one point <span class="pp">|</span> good for polar regions <span class="pp">|</span></span>
+<span id="cb5-76"><a href="#cb5-76" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-77"><a href="#cb5-77" aria-hidden="true" tabindex="-1"></a>**Projected CRS**: an x–y plane, units in feet or meters, good for local mapping</span>
+<span id="cb5-78"><a href="#cb5-78" aria-hidden="true" tabindex="-1"></a>(e.g. State Plane, UTM).</span>
+<span id="cb5-79"><a href="#cb5-79" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-80"><a href="#cb5-80" aria-hidden="true" tabindex="-1"></a><span class="fu">### Common EPSG codes</span></span>
+<span id="cb5-81"><a href="#cb5-81" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-82"><a href="#cb5-82" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> EPSG <span class="pp">|</span> Name <span class="pp">|</span> Units <span class="pp">|</span></span>
+<span id="cb5-83"><a href="#cb5-83" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
+<span id="cb5-84"><a href="#cb5-84" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 2272 <span class="pp">|</span> NAD83 / Pennsylvania South (State Plane) <span class="pp">|</span> US feet <span class="pp">|</span></span>
+<span id="cb5-85"><a href="#cb5-85" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 326xx <span class="pp">|</span> WGS 84 / UTM: 60 zones, no negative coordinates (e.g. 32618 = zone 18N, Philadelphia) <span class="pp">|</span> meters <span class="pp">|</span></span>
+<span id="cb5-86"><a href="#cb5-86" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 5070 <span class="pp">|</span> NAD83 / CONUS Albers Equal Area <span class="pp">|</span> meters <span class="pp">|</span></span>
+<span id="cb5-87"><a href="#cb5-87" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 4326 <span class="pp">|</span> WGS 84 <span class="pp">|</span> degrees <span class="pp">|</span></span>
+<span id="cb5-88"><a href="#cb5-88" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 4269 <span class="pp">|</span> NAD 83 <span class="pp">|</span> degrees <span class="pp">|</span></span>
+<span id="cb5-89"><a href="#cb5-89" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-90"><a href="#cb5-90" aria-hidden="true" tabindex="-1"></a><span class="fu">### Working with CRS in R</span></span>
+<span id="cb5-91"><a href="#cb5-91" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-92"><a href="#cb5-92" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb5-93"><a href="#cb5-93" aria-hidden="true" tabindex="-1"></a><span class="fu">st_crs</span>(data)              <span class="co"># what CRS is this? what are its units?</span></span>
+<span id="cb5-94"><a href="#cb5-94" aria-hidden="true" tabindex="-1"></a><span class="fu">st_set_crs</span>(data, <span class="dv">2272</span>)    <span class="co"># add the correct LABEL, only when it is missing or wrong</span></span>
+<span id="cb5-95"><a href="#cb5-95" aria-hidden="true" tabindex="-1"></a><span class="fu">st_transform</span>(data, <span class="dv">2272</span>)  <span class="co"># actually CONVERT the coordinates to a new CRS</span></span>
+<span id="cb5-96"><a href="#cb5-96" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb5-97"><a href="#cb5-97" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-98"><a href="#cb5-98" aria-hidden="true" tabindex="-1"></a>**Always align datasets** to the same CRS before combining them.</span>
+<span id="cb5-99"><a href="#cb5-99" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-100"><a href="#cb5-100" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb5-101"><a href="#cb5-101" aria-hidden="true" tabindex="-1"></a><span class="fu">st_buffer</span>(stations, <span class="dv">500</span>)  <span class="co"># 500 is in the layer's units (feet in EPSG 2272)</span></span>
+<span id="cb5-102"><a href="#cb5-102" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb5-103"><a href="#cb5-103" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-104"><a href="#cb5-104" aria-hidden="true" tabindex="-1"></a><span class="fu">### Spatial predicates</span></span>
+<span id="cb5-105"><a href="#cb5-105" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-106"><a href="#cb5-106" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb5-107"><a href="#cb5-107" aria-hidden="true" tabindex="-1"></a><span class="in">------|----|</span></span>
+<span id="cb5-108"><a href="#cb5-108" aria-hidden="true" tabindex="-1"></a><span class="in"> A    | B  |</span></span>
+<span id="cb5-109"><a href="#cb5-109" aria-hidden="true" tabindex="-1"></a><span class="in">      |    |</span></span>
+<span id="cb5-110"><a href="#cb5-110" aria-hidden="true" tabindex="-1"></a><span class="in"> |--| |    |</span></span>
+<span id="cb5-111"><a href="#cb5-111" aria-hidden="true" tabindex="-1"></a><span class="in"> |C | |    |</span></span>
+<span id="cb5-112"><a href="#cb5-112" aria-hidden="true" tabindex="-1"></a><span class="in"> |--| |    |</span></span>
+<span id="cb5-113"><a href="#cb5-113" aria-hidden="true" tabindex="-1"></a><span class="in">------|----|</span></span>
+<span id="cb5-114"><a href="#cb5-114" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb5-115"><a href="#cb5-115" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-116"><a href="#cb5-116" aria-hidden="true" tabindex="-1"></a>A and B share an edge; C sits inside A.</span>
+<span id="cb5-117"><a href="#cb5-117" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-118"><a href="#cb5-118" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="pp">|</span> A, B <span class="pp">|</span> A, C <span class="pp">|</span> B, C <span class="pp">|</span></span>
+<span id="cb5-119"><a href="#cb5-119" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|</span></span>
+<span id="cb5-120"><a href="#cb5-120" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`st_intersects()`</span> <span class="pp">|</span> T <span class="pp">|</span> T <span class="pp">|</span> F <span class="pp">|</span></span>
+<span id="cb5-121"><a href="#cb5-121" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`st_touches()`</span> <span class="pp">|</span> T <span class="pp">|</span> F <span class="pp">|</span> F <span class="pp">|</span></span>
+<span id="cb5-122"><a href="#cb5-122" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`st_within()`</span> (C within A) <span class="pp">|</span> F <span class="pp">|</span> T <span class="pp">|</span> F <span class="pp">|</span></span>
+<span id="cb5-123"><a href="#cb5-123" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-124"><a href="#cb5-124" aria-hidden="true" tabindex="-1"></a><span class="fu">### Spatial operations</span></span>
+<span id="cb5-125"><a href="#cb5-125" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-126"><a href="#cb5-126" aria-hidden="true" tabindex="-1"></a>Example question: *how many tracts are within 0.5 mile of a station?*</span>
+<span id="cb5-127"><a href="#cb5-127" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-128"><a href="#cb5-128" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`st_filter(tracts, buffer)`</span>: keeps the tracts that meet the buffer (by default</span>
+<span id="cb5-129"><a href="#cb5-129" aria-hidden="true" tabindex="-1"></a>  <span class="in">`st_intersects`</span>; use <span class="in">`.predicate = st_within`</span> for completely-within)</span>
+<span id="cb5-130"><a href="#cb5-130" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`st_intersection()`</span>: **cuts** shapes where they overlap, so you get more, smaller shapes</span>
+<span id="cb5-131"><a href="#cb5-131" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`st_union()`</span>: dissolves everything into one shape</span>
+<span id="cb5-132"><a href="#cb5-132" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`st_join(stations, tracts)`</span>: gives each station the attributes of the tract it falls in</span>
+<span id="cb5-133"><a href="#cb5-133" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`st_distance(stations, tracts)`</span>: returns a **matrix** of distances between every</span>
+<span id="cb5-134"><a href="#cb5-134" aria-hidden="true" tabindex="-1"></a>  station and every tract</span>
+<span id="cb5-135"><a href="#cb5-135" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-136"><a href="#cb5-136" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="pp">|</span> tract 1 <span class="pp">|</span> tract 2 <span class="pp">|</span> tract 3 <span class="pp">|</span> … <span class="pp">|</span></span>
+<span id="cb5-137"><a href="#cb5-137" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|---|</span></span>
+<span id="cb5-138"><a href="#cb5-138" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> station 1 <span class="pp">|</span> <span class="pp">|</span> <span class="pp">|</span> <span class="pp">|</span> <span class="pp">|</span></span>
+<span id="cb5-139"><a href="#cb5-139" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> station 2 <span class="pp">|</span> <span class="pp">|</span> <span class="pp">|</span> <span class="pp">|</span> <span class="pp">|</span></span>
+<span id="cb5-140"><a href="#cb5-140" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> … <span class="pp">|</span> <span class="pp">|</span> <span class="pp">|</span> <span class="pp">|</span> <span class="pp">|</span></span>
+<span id="cb5-141"><a href="#cb5-141" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-142"><a href="#cb5-142" aria-hidden="true" tabindex="-1"></a><span class="fu">## Reflection</span></span>
+<span id="cb5-143"><a href="#cb5-143" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-144"><a href="#cb5-144" aria-hidden="true" tabindex="-1"></a><span class="co">&lt;!-- CHANGE THIS: 3-4 sentences on what clicked this week --&gt;</span></span>
+<span id="cb5-145"><a href="#cb5-145" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-146"><a href="#cb5-146" aria-hidden="true" tabindex="-1"></a><span class="fu">## Questions I Still Have</span></span>
+<span id="cb5-147"><a href="#cb5-147" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-148"><a href="#cb5-148" aria-hidden="true" tabindex="-1"></a><span class="co">&lt;!-- CHANGE THIS --&gt;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 

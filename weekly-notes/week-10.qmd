@@ -1,18 +1,24 @@
 ---
-title: "Week 4:how to process geospatial data"
-description: "table function and acs data"
-date: 2026-09-18
+title: "Week 10"
+description: "CHANGE THIS: one line on this week's topic"
+date: 2026-10-30
 ---
 
-## What We Did
 
+## Class Notes (10/30)
 
+<!-- Images live in the same folder as this .qmd. Relative paths work on any computer and on GitHub Pages. -->
 
-## Key Concepts
-
-
-
-## 0925 Notes
 ```{r}
-knitr::include_graphics('C:/Users/Studio/Desktop/Upenn/2026 fall/MUSA 5080/class_portfolio/weekly-notes/1.png')
+#| echo: false
+#| out-width: "100%"
+knitr::include_graphics("C:/Users/Studio/Desktop/Upenn/2026 fall/MUSA 5080/class_portfolio/weekly-notes/1.png")
 ```
+
+```{r}
+#| echo: false
+#| out-width: "100%"
+knitr::include_graphics("C:/Users/Studio/Desktop/Upenn/2026 fall/MUSA 5080/class_portfolio/weekly-notes/week 10.jpg")
+```
+
+、

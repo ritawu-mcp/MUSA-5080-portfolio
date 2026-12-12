@@ -6,10 +6,10 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-09-18">
-<meta name="description" content="table function and acs data">
+<meta name="dcterms.date" content="2026-10-23">
+<meta name="description" content="GLMs, link functions, odds and log-odds, spatial cross-validation, and the confusion matrix">
 
-<title>Week 4:how to process geospatial data – Rita Wu - MUSA 5080 Portfolio</title>
+<title>Week 9: Logistic Regression &amp; Classification – Rita Wu - MUSA 5080 Portfolio</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -111,6 +111,35 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   }
 }</script>
 
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 </head>
 
@@ -172,8 +201,16 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul>
   <li><a href="#what-we-did" id="toc-what-we-did" class="nav-link active" data-scroll-target="#what-we-did">What We Did</a></li>
   <li><a href="#key-concepts" id="toc-key-concepts" class="nav-link" data-scroll-target="#key-concepts">Key Concepts</a></li>
-  <li><a href="#notes" id="toc-notes" class="nav-link" data-scroll-target="#notes">0925 Notes</a></li>
-  <li><a href="#actural-1-actural-0" id="toc-actural-1-actural-0" class="nav-link" data-scroll-target="#actural-1-actural-0">| Actural 1 | Actural 0</a></li>
+  <li><a href="#class-notes-1023" id="toc-class-notes-1023" class="nav-link" data-scroll-target="#class-notes-1023">Class Notes (10/23)</a>
+  <ul class="collapse">
+  <li><a href="#glm-generalized-linear-model" id="toc-glm-generalized-linear-model" class="nav-link" data-scroll-target="#glm-generalized-linear-model">GLM: Generalized Linear Model</a></li>
+  <li><a href="#probability-odds-log-odds" id="toc-probability-odds-log-odds" class="nav-link" data-scroll-target="#probability-odds-log-odds">Probability → odds → log-odds</a></li>
+  <li><a href="#reading-odds" id="toc-reading-odds" class="nav-link" data-scroll-target="#reading-odds">Reading odds</a></li>
+  <li><a href="#reading-the-output" id="toc-reading-the-output" class="nav-link" data-scroll-target="#reading-the-output">Reading the output</a></li>
+  <li><a href="#geographic-cross-validation" id="toc-geographic-cross-validation" class="nav-link" data-scroll-target="#geographic-cross-validation">Geographic cross-validation</a></li>
+  <li><a href="#confusion-matrix" id="toc-confusion-matrix" class="nav-link" data-scroll-target="#confusion-matrix">Confusion matrix</a></li>
+  </ul></li>
+  <li><a href="#reflection" id="toc-reflection" class="nav-link" data-scroll-target="#reflection">Reflection</a></li>
   <li><a href="#questions-i-still-have" id="toc-questions-i-still-have" class="nav-link" data-scroll-target="#questions-i-still-have">Questions I Still Have</a></li>
   </ul>
 </nav>
@@ -183,12 +220,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<div class="quarto-title-block"><div><h1 class="title">Week 4:how to process geospatial data</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
+<div class="quarto-title-block"><div><h1 class="title">Week 9: Logistic Regression &amp; Classification</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
 </div>
 
 <div>
   <div class="description">
-    table function and acs data
+    GLMs, link functions, odds and log-odds, spatial cross-validation, and the confusion matrix
   </div>
 </div>
 
@@ -199,7 +236,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">September 18, 2026</p>
+      <p class="date">October 23, 2026</p>
     </div>
   </div>
   
@@ -213,35 +250,223 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <section id="what-we-did" class="level2">
 <h2 class="anchored" data-anchor-id="what-we-did">What We Did</h2>
+<p>Generalized regression to outcomes that aren’t continuous using GLMs and link functions. We focused on logistic regression for yes/no outcomes: moving between probability, odds, and log-odds; using geographic (grouped) cross-validation to avoid spatial leakage; and evaluating classifiers with a confusion matrix.</p>
 </section>
 <section id="key-concepts" class="level2">
 <h2 class="anchored" data-anchor-id="key-concepts">Key Concepts</h2>
+<ul>
+<li><strong>GLM</strong> = a linear predictor + a <strong>link function</strong> that keeps predictions within the outcome’s valid range</li>
+<li><strong>Probability → odds → log-odds</strong>: (0, 1) → (0, ∞) → (−∞, +∞)</li>
+<li><strong>Sigmoid</strong> turns a log-odds score back into a probability</li>
+<li><strong>Spatial cross-validation</strong>: hold out whole districts so the test data is truly unseen</li>
+<li><strong>Sensitivity, specificity, precision</strong> each answer a different question</li>
+</ul>
 </section>
-<section id="notes" class="level2">
-<h2 class="anchored" data-anchor-id="notes">0925 Notes</h2>
-<p>GLM: generalized linear modeling</p>
-<p>deadly disease (Y/N) ~ genetic + exposure + age</p>
-<p>The GLM solution: link function</p>
-<p>Link (g): map outcome -&gt; predictors without breaking the boundary rules Inverse Link (g^-1): mao predictors -&gt; outcome Turn a mathematical score into real world predictions</p>
-<p>Model Random Components Bounded Expected value link function inverse Link</p>
-<p>Logistic Binomial (1/0) Probability P =(0,1) Logit link ln(p/(1-p)) g^-1 Sigmoid Function e<sup>n/(1+e</sup>n) Poisson Poisson P = (o, inf) Log Link log (M)</p>
-<p>probability (p): odds: p/ (1-p) -&gt; log odds/logit Link ln(p/(1-p)) -&gt; b0+b1x1 p = e<sup>z/(1+e</sup>z) = 1/(1+e^z) z = b0+b1x1 if z&gt; 0 p&gt; 50% risk if z &lt;0 p&lt; 50% risk z = 0 =50% risk</p>
-<p>Geographic cross validation: random Folds v. District folds random K-fold just group together things in one district - so that we have real unknown data might have spatial leakage/spillpver (near things might share something in common)</p>
-<p>A decision about a person:</p>
-<p>odds = p/(1-p) How many more times likely is it to happen than it doesn’t p = 0.8 odds: 0.8/0.2 = 4 p = 0.5 odds: 0.5/0.5 - 1 p = 0.455 odds: 0.455/0.545 = 0.835 for every 100 people not rearrested, 84 are</p>
-<p>Pro odd log-odds (log(odds)) ln - odd (a curve) 0.01 0.01/0.99=0.01 -4.6 0.1 0.1/0.9-0.11 -2.2 0.5 1 0 0.8 0.8/0.2 = 4 1.38 0.9 9 2.2 0.99 99 4.6 (0,1) (0,inf) (-inf, +inf)</p>
-<p>P = 1/(1+ e^(b0+b1x1+b2x2+…)) prob of recidivism = 0.63!</p>
-<p>The Output term log-odds odds ratio &gt;0 (percentage &gt; 50%) &gt;1 (percentage &gt; 50%)</p>
-<p>Confusion Matrix</p>
+<section id="class-notes-1023" class="level2">
+<h2 class="anchored" data-anchor-id="class-notes-1023">Class Notes (10/23)</h2>
+<section id="glm-generalized-linear-model" class="level3">
+<h3 class="anchored" data-anchor-id="glm-generalized-linear-model">GLM: Generalized Linear Model</h3>
+<p>Example: deadly disease (Y/N) ~ genetics + exposure + age</p>
+<p><strong>The GLM solution: a link function</strong></p>
+<ul>
+<li><strong>Link (g)</strong>: maps the outcome’s expected value onto the scale of the linear predictor, without breaking the boundary rules</li>
+<li><strong>Inverse link (g⁻¹)</strong>: maps the linear predictor back to the outcome; turns a mathematical score into a real-world prediction</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Model</th>
+<th>Random component</th>
+<th>Expected value</th>
+<th>Link g</th>
+<th>Inverse link g⁻¹</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Logistic</td>
+<td>Binomial (1/0)</td>
+<td>probability p ∈ (0, 1)</td>
+<td>logit: ln(p / (1−p))</td>
+<td>sigmoid: eᶻ / (1 + eᶻ)</td>
+</tr>
+<tr class="even">
+<td>Poisson</td>
+<td>Poisson (counts)</td>
+<td>mean μ ∈ (0, ∞)</td>
+<td>log: ln(μ)</td>
+<td>exp(z)</td>
+</tr>
+</tbody>
+</table>
 </section>
-<section id="actural-1-actural-0" class="level2">
-<h2 class="anchored" data-anchor-id="actural-1-actural-0">| Actural 1 | Actural 0</h2>
-<p>Predict 1 | True Positive | False Positive Predict 0 | False Negative | True Negative</p>
-<p>Sensitivity: - TP/(TP+FN) of all the people who had disease, how many did have disease Specificity: - TN/(TN+FP) of all the people who do not have disease, did we collectively learn about</p>
-<p>Prediction: TP/(TP+FP) of all predicted sick, how many % is really sick - ## Reflection</p>
+<section id="probability-odds-log-odds" class="level3">
+<h3 class="anchored" data-anchor-id="probability-odds-log-odds">Probability → odds → log-odds</h3>
+<p><span class="math display">\[
+\text{odds} = \frac{p}{1-p}, \qquad
+\text{logit}(p) = \ln\!\left(\frac{p}{1-p}\right) = z = \beta_0 + \beta_1 x_1 + \dots
+\]</span></p>
+<p><span class="math display">\[
+p = \frac{e^{z}}{1 + e^{z}} = \frac{1}{1 + e^{-z}}
+\]</span></p>
+<ul>
+<li>z &gt; 0 → p &gt; 50%</li>
+<li>z &lt; 0 → p &lt; 50%</li>
+<li>z = 0 → p = 50%</li>
+</ul>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Probability</th>
+<th>Odds</th>
+<th>Log-odds</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0.01</td>
+<td>0.01 / 0.99 ≈ 0.01</td>
+<td>−4.6</td>
+</tr>
+<tr class="even">
+<td>0.1</td>
+<td>0.1 / 0.9 ≈ 0.11</td>
+<td>−2.2</td>
+</tr>
+<tr class="odd">
+<td>0.5</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td>0.8</td>
+<td>0.8 / 0.2 = 4</td>
+<td>1.39</td>
+</tr>
+<tr class="odd">
+<td>0.9</td>
+<td>9</td>
+<td>2.2</td>
+</tr>
+<tr class="even">
+<td>0.99</td>
+<td>99</td>
+<td>4.6</td>
+</tr>
+<tr class="odd">
+<td><strong>range: (0, 1)</strong></td>
+<td><strong>(0, ∞)</strong></td>
+<td><strong>(−∞, +∞)</strong></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="reading-odds" class="level3">
+<h3 class="anchored" data-anchor-id="reading-odds">Reading odds</h3>
+<p><strong>Odds</strong> = how many times more likely something is to happen than not to happen.</p>
+<ul>
+<li>p = 0.8 → odds = 0.8 / 0.2 = 4</li>
+<li>p = 0.5 → odds = 0.5 / 0.5 = 1</li>
+<li>p = 0.455 → odds = 0.455 / 0.545 ≈ 0.835 → for every 100 people <strong>not</strong> rearrested, about 84 <strong>are</strong></li>
+</ul>
+</section>
+<section id="reading-the-output" class="level3">
+<h3 class="anchored" data-anchor-id="reading-the-output">Reading the output</h3>
+<p><span class="math display">\[
+P = \frac{1}{1 + e^{-(\beta_0 + \beta_1 x_1 + \beta_2 x_2 + \dots)}}
+\]</span></p>
+<p>e.g.&nbsp;predicted probability of recidivism = 0.63</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Term scale</th>
+<th>Increases the probability</th>
+<th>Decreases the probability</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Coefficient (log-odds)</td>
+<td>&gt; 0</td>
+<td>&lt; 0</td>
+</tr>
+<tr class="even">
+<td>Odds ratio = exp(β)</td>
+<td>&gt; 1</td>
+<td>&lt; 1</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="geographic-cross-validation" class="level3">
+<h3 class="anchored" data-anchor-id="geographic-cross-validation">Geographic cross-validation</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Random k-fold</th>
+<th>District (grouped) folds</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>test points sit right next to training points</td>
+<td>hold out a whole district at a time</td>
+</tr>
+<tr class="even">
+<td><strong>spatial leakage</strong>: nearby places share things in common, so the score looks too good</td>
+<td>the test data is truly unseen</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="confusion-matrix" class="level3">
+<h3 class="anchored" data-anchor-id="confusion-matrix">Confusion matrix</h3>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th></th>
+<th>Actual 1</th>
+<th>Actual 0</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Predicted 1</strong></td>
+<td>True Positive (TP)</td>
+<td>False Positive (FP)</td>
+</tr>
+<tr class="even">
+<td><strong>Predicted 0</strong></td>
+<td>False Negative (FN)</td>
+<td>True Negative (TN)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Sensitivity</strong> (recall) = TP / (TP + FN): of everyone who <strong>has</strong> the disease, what share did we catch?</li>
+<li><strong>Specificity</strong> = TN / (TN + FP): of everyone who does <strong>not</strong> have the disease, what share did we correctly clear?</li>
+<li><strong>Precision</strong> = TP / (TP + FP): of everyone we <strong>predicted</strong> sick, what share is really sick?</li>
+</ul>
+</section>
+</section>
+<section id="reflection" class="level2">
+<h2 class="anchored" data-anchor-id="reflection">Reflection</h2>
+<!-- CHANGE THIS: 3-4 sentences on what clicked this week -->
 </section>
 <section id="questions-i-still-have" class="level2">
 <h2 class="anchored" data-anchor-id="questions-i-still-have">Questions I Still Have</h2>
+<!-- CHANGE THIS -->
 
 
 <!-- -->
@@ -701,98 +926,120 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   });
   </script><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Week 4:how to process geospatial data"</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="an">description:</span><span class="co"> "table function and acs data"</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="an">date:</span><span class="co"> 2026-09-18</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Week 9: Logistic Regression &amp; Classification"</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="an">description:</span><span class="co"> "GLMs, link functions, odds and log-odds, spatial cross-validation, and the confusion matrix"</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="an">date:</span><span class="co"> 2026-10-23</span></span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="fu">## What We Did</span></span>
 <span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="fu">## Key Concepts</span></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>Generalized regression to outcomes that aren't continuous using GLMs and link functions.</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>We focused on logistic regression for yes/no outcomes: moving between probability, odds,</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>and log-odds; using geographic (grouped) cross-validation to avoid spatial leakage; and</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>evaluating classifiers with a confusion matrix.</span>
 <span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="fu">## 0925 Notes</span></span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>GLM: generalized linear modeling</span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>deadly disease (Y/N) ~ genetic + exposure + age</span>
-<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>The GLM solution: link function</span>
-<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>Link (g): map outcome -&gt; predictors</span>
-<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>  without breaking the boundary rules</span>
-<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>Inverse Link (g^-1): mao predictors -&gt; outcome</span>
-<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>  Turn a mathematical score into real world predictions</span>
-<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>  </span>
-<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>Model     Random Components     Bounded Expected value      link function               inverse Link</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="fu">## Key Concepts</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**GLM** = a linear predictor + a **link function** that keeps predictions within the</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>  outcome's valid range</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Probability → odds → log-odds**: (0, 1) → (0, ∞) → (−∞, +∞)</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Sigmoid** turns a log-odds score back into a probability</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Spatial cross-validation**: hold out whole districts so the test data is truly unseen</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Sensitivity, specificity, precision** each answer a different question</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a><span class="fu">## Class Notes (10/23)</span></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a><span class="fu">### GLM: Generalized Linear Model</span></span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>Example: deadly disease (Y/N) ~ genetics + exposure + age</span>
 <span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>Logistic   Binomial (1/0)       Probability  P =(0,1)      Logit link ln(p/(1-p))       g^-1 Sigmoid Function    e^n/(1+e^n)</span>
-<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>Poisson   Poisson              P = (o, inf)               Log Link log (M)             </span>
-<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>probability (p):    odds: p/ (1-p) -&gt; log odds/logit Link </span>
-<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>                    ln(p/(1-p)) -&gt; b0+b1x1</span>
-<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>            p = e^z/(1+e^z) = 1/(1+e^z)</span>
-<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>            z = b0+b1x1</span>
-<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>            if z&gt; 0     p&gt; 50% risk</span>
-<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a>            if z &lt;0     p&lt; 50% risk</span>
-<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>            z = 0       =50% risk  </span>
-<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>            </span>
-<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>Geographic cross validation:</span>
-<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a>  random Folds        v.      District folds</span>
-<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>  random K-fold               just group together things in one district - so that we have real unknown data</span>
-<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>  might have spatial leakage/spillpver (near things might share something in common)</span>
-<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a>  </span>
-<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a>A decision about a person:</span>
-<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a>  </span>
-<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>  odds = p/(1-p)    How many more times likely is it to happen than it doesn't</span>
-<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a>  p = 0.8     odds:  0.8/0.2 = 4</span>
-<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a>  p = 0.5     odds:  0.5/0.5 - 1</span>
-<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a>  p = 0.455   odds: 0.455/0.545 = 0.835</span>
-<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a>  for every 100 people not rearrested, 84 are</span>
-<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a>  </span>
-<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a>  </span>
-<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a>  </span>
-<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a>  Pro        odd            log-odds (log(odds))        ln - odd (a curve)</span>
-<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a>  0.01      0.01/0.99=0.01      -4.6</span>
-<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a>  0.1       0.1/0.9-0.11        -2.2</span>
-<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a>  0.5         1                 0</span>
-<span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a>  0.8       0.8/0.2 = 4         1.38</span>
-<span id="cb1-61"><a href="#cb1-61" aria-hidden="true" tabindex="-1"></a>  0.9         9                 2.2</span>
-<span id="cb1-62"><a href="#cb1-62" aria-hidden="true" tabindex="-1"></a>  0.99        99                4.6</span>
-<span id="cb1-63"><a href="#cb1-63" aria-hidden="true" tabindex="-1"></a>  (0,1)     (0,inf)           (-inf, +inf)</span>
-<span id="cb1-64"><a href="#cb1-64" aria-hidden="true" tabindex="-1"></a>  </span>
-<span id="cb1-65"><a href="#cb1-65" aria-hidden="true" tabindex="-1"></a>P = 1/(1+ e^(b0+b1x1+b2x2+...))</span>
-<span id="cb1-66"><a href="#cb1-66" aria-hidden="true" tabindex="-1"></a>prob of recidivism = 0.63!</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>**The GLM solution: a link function**</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Link (g)**: maps the outcome's expected value onto the scale of the linear predictor,</span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>  without breaking the boundary rules</span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Inverse link (g⁻¹)**: maps the linear predictor back to the outcome; turns a</span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>  mathematical score into a real-world prediction</span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Model <span class="pp">|</span> Random component <span class="pp">|</span> Expected value <span class="pp">|</span> Link g <span class="pp">|</span> Inverse link g⁻¹ <span class="pp">|</span></span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|---|</span></span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Logistic <span class="pp">|</span> Binomial (1/0) <span class="pp">|</span> probability p ∈ (0, 1) <span class="pp">|</span> logit: ln(p / (1−p)) <span class="pp">|</span> sigmoid: eᶻ / (1 + eᶻ) <span class="pp">|</span></span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Poisson <span class="pp">|</span> Poisson (counts) <span class="pp">|</span> mean μ ∈ (0, ∞) <span class="pp">|</span> log: ln(μ) <span class="pp">|</span> exp(z) <span class="pp">|</span></span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a><span class="fu">### Probability → odds → log-odds</span></span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>\text{odds} = \frac{p}{1-p}, \qquad</span>
+<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a>\text{logit}(p) = \ln<span class="sc">\!</span>\left(\frac{p}{1-p}\right) = z = \beta_0 + \beta_1 x_1 + \dots</span>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a>p = \frac{e^{z}}{1 + e^{z}} = \frac{1}{1 + e^{-z}}</span>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>z &gt; 0 → p &gt; 50%</span>
+<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>z &lt; 0 → p &lt; 50%</span>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>z = 0 → p = 50%</span>
+<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Probability <span class="pp">|</span> Odds <span class="pp">|</span> Log-odds <span class="pp">|</span></span>
+<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
+<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 0.01 <span class="pp">|</span> 0.01 / 0.99 ≈ 0.01 <span class="pp">|</span> −4.6 <span class="pp">|</span></span>
+<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 0.1 <span class="pp">|</span> 0.1 / 0.9 ≈ 0.11 <span class="pp">|</span> −2.2 <span class="pp">|</span></span>
+<span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 0.5 <span class="pp">|</span> 1 <span class="pp">|</span> 0 <span class="pp">|</span></span>
+<span id="cb1-61"><a href="#cb1-61" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 0.8 <span class="pp">|</span> 0.8 / 0.2 = 4 <span class="pp">|</span> 1.39 <span class="pp">|</span></span>
+<span id="cb1-62"><a href="#cb1-62" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 0.9 <span class="pp">|</span> 9 <span class="pp">|</span> 2.2 <span class="pp">|</span></span>
+<span id="cb1-63"><a href="#cb1-63" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 0.99 <span class="pp">|</span> 99 <span class="pp">|</span> 4.6 <span class="pp">|</span></span>
+<span id="cb1-64"><a href="#cb1-64" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **range: (0, 1)** | **(0, ∞)** | **(−∞, +∞)** <span class="pp">|</span></span>
+<span id="cb1-65"><a href="#cb1-65" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-66"><a href="#cb1-66" aria-hidden="true" tabindex="-1"></a><span class="fu">### Reading odds</span></span>
 <span id="cb1-67"><a href="#cb1-67" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-68"><a href="#cb1-68" aria-hidden="true" tabindex="-1"></a>The Output</span>
-<span id="cb1-69"><a href="#cb1-69" aria-hidden="true" tabindex="-1"></a>term         log-odds                     odds ratio</span>
-<span id="cb1-70"><a href="#cb1-70" aria-hidden="true" tabindex="-1"></a>            <span class="at">&gt;0 (percentage &gt; 50%)         &gt;1 (percentage &gt; 50%)</span></span>
-<span id="cb1-71"><a href="#cb1-71" aria-hidden="true" tabindex="-1"></a>            </span>
-<span id="cb1-72"><a href="#cb1-72" aria-hidden="true" tabindex="-1"></a>Confusion Matrix</span>
-<span id="cb1-73"><a href="#cb1-73" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-74"><a href="#cb1-74" aria-hidden="true" tabindex="-1"></a><span class="in">            |     Actural 1   |   Actural 0</span></span>
-<span id="cb1-75"><a href="#cb1-75" aria-hidden="true" tabindex="-1"></a>----------------------------------------------</span>
-<span id="cb1-76"><a href="#cb1-76" aria-hidden="true" tabindex="-1"></a> Predict 1  |   True Positive | False Positive</span>
-<span id="cb1-77"><a href="#cb1-77" aria-hidden="true" tabindex="-1"></a> Predict 0  |  False Negative | True  Negative  </span>
-<span id="cb1-78"><a href="#cb1-78" aria-hidden="true" tabindex="-1"></a> </span>
-<span id="cb1-79"><a href="#cb1-79" aria-hidden="true" tabindex="-1"></a>Sensitivity:</span>
-<span id="cb1-80"><a href="#cb1-80" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>TP/(TP+FN)</span>
-<span id="cb1-81"><a href="#cb1-81" aria-hidden="true" tabindex="-1"></a>of all the people who had disease, how many did have disease</span>
-<span id="cb1-82"><a href="#cb1-82" aria-hidden="true" tabindex="-1"></a>Specificity:</span>
-<span id="cb1-83"><a href="#cb1-83" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>TN/(TN+FP)</span>
-<span id="cb1-84"><a href="#cb1-84" aria-hidden="true" tabindex="-1"></a>of all the people who do not have disease, did we collectively learn about</span>
-<span id="cb1-85"><a href="#cb1-85" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-86"><a href="#cb1-86" aria-hidden="true" tabindex="-1"></a>Prediction: TP/(TP+FP)</span>
-<span id="cb1-87"><a href="#cb1-87" aria-hidden="true" tabindex="-1"></a>of all predicted sick, how many % is really sick</span>
-<span id="cb1-88"><a href="#cb1-88" aria-hidden="true" tabindex="-1"></a>-</span>
-<span id="cb1-89"><a href="#cb1-89" aria-hidden="true" tabindex="-1"></a><span class="fu">## Reflection</span></span>
-<span id="cb1-90"><a href="#cb1-90" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-91"><a href="#cb1-91" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-92"><a href="#cb1-92" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-93"><a href="#cb1-93" aria-hidden="true" tabindex="-1"></a><span class="fu">## Questions I Still Have</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb1-68"><a href="#cb1-68" aria-hidden="true" tabindex="-1"></a>**Odds** = how many times more likely something is to happen than not to happen.</span>
+<span id="cb1-69"><a href="#cb1-69" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-70"><a href="#cb1-70" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>p = 0.8 → odds = 0.8 / 0.2 = 4</span>
+<span id="cb1-71"><a href="#cb1-71" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>p = 0.5 → odds = 0.5 / 0.5 = 1</span>
+<span id="cb1-72"><a href="#cb1-72" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>p = 0.455 → odds = 0.455 / 0.545 ≈ 0.835 → for every 100 people **not** rearrested,</span>
+<span id="cb1-73"><a href="#cb1-73" aria-hidden="true" tabindex="-1"></a>  about 84 **are**</span>
+<span id="cb1-74"><a href="#cb1-74" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-75"><a href="#cb1-75" aria-hidden="true" tabindex="-1"></a><span class="fu">### Reading the output</span></span>
+<span id="cb1-76"><a href="#cb1-76" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-77"><a href="#cb1-77" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb1-78"><a href="#cb1-78" aria-hidden="true" tabindex="-1"></a>P = \frac{1}{1 + e^{-(\beta_0 + \beta_1 x_1 + \beta_2 x_2 + \dots)}}</span>
+<span id="cb1-79"><a href="#cb1-79" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb1-80"><a href="#cb1-80" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-81"><a href="#cb1-81" aria-hidden="true" tabindex="-1"></a>e.g. predicted probability of recidivism = 0.63</span>
+<span id="cb1-82"><a href="#cb1-82" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-83"><a href="#cb1-83" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Term scale <span class="pp">|</span> Increases the probability <span class="pp">|</span> Decreases the probability <span class="pp">|</span></span>
+<span id="cb1-84"><a href="#cb1-84" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
+<span id="cb1-85"><a href="#cb1-85" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Coefficient (log-odds) <span class="pp">|</span> &gt; 0 <span class="pp">|</span> &lt; 0 <span class="pp">|</span></span>
+<span id="cb1-86"><a href="#cb1-86" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Odds ratio = exp(β) <span class="pp">|</span> &gt; 1 <span class="pp">|</span> &lt; 1 <span class="pp">|</span></span>
+<span id="cb1-87"><a href="#cb1-87" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-88"><a href="#cb1-88" aria-hidden="true" tabindex="-1"></a><span class="fu">### Geographic cross-validation</span></span>
+<span id="cb1-89"><a href="#cb1-89" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-90"><a href="#cb1-90" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Random k-fold <span class="pp">|</span> District (grouped) folds <span class="pp">|</span></span>
+<span id="cb1-91"><a href="#cb1-91" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
+<span id="cb1-92"><a href="#cb1-92" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> test points sit right next to training points <span class="pp">|</span> hold out a whole district at a time <span class="pp">|</span></span>
+<span id="cb1-93"><a href="#cb1-93" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **spatial leakage**: nearby places share things in common, so the score looks too good <span class="pp">|</span> the test data is truly unseen <span class="pp">|</span></span>
+<span id="cb1-94"><a href="#cb1-94" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-95"><a href="#cb1-95" aria-hidden="true" tabindex="-1"></a><span class="fu">### Confusion matrix</span></span>
+<span id="cb1-96"><a href="#cb1-96" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-97"><a href="#cb1-97" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="pp">|</span> Actual 1 <span class="pp">|</span> Actual 0 <span class="pp">|</span></span>
+<span id="cb1-98"><a href="#cb1-98" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
+<span id="cb1-99"><a href="#cb1-99" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Predicted 1** <span class="pp">|</span> True Positive (TP) <span class="pp">|</span> False Positive (FP) <span class="pp">|</span></span>
+<span id="cb1-100"><a href="#cb1-100" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Predicted 0** <span class="pp">|</span> False Negative (FN) <span class="pp">|</span> True Negative (TN) <span class="pp">|</span></span>
+<span id="cb1-101"><a href="#cb1-101" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-102"><a href="#cb1-102" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Sensitivity** (recall) = TP / (TP + FN): of everyone who **has** the disease, what</span>
+<span id="cb1-103"><a href="#cb1-103" aria-hidden="true" tabindex="-1"></a>  share did we catch?</span>
+<span id="cb1-104"><a href="#cb1-104" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Specificity** = TN / (TN + FP): of everyone who does **not** have the disease, what</span>
+<span id="cb1-105"><a href="#cb1-105" aria-hidden="true" tabindex="-1"></a>  share did we correctly clear?</span>
+<span id="cb1-106"><a href="#cb1-106" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Precision** = TP / (TP + FP): of everyone we **predicted** sick, what share is</span>
+<span id="cb1-107"><a href="#cb1-107" aria-hidden="true" tabindex="-1"></a>  really sick?</span>
+<span id="cb1-108"><a href="#cb1-108" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-109"><a href="#cb1-109" aria-hidden="true" tabindex="-1"></a><span class="fu">## Reflection</span></span>
+<span id="cb1-110"><a href="#cb1-110" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-111"><a href="#cb1-111" aria-hidden="true" tabindex="-1"></a><span class="co">&lt;!-- CHANGE THIS: 3-4 sentences on what clicked this week --&gt;</span></span>
+<span id="cb1-112"><a href="#cb1-112" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-113"><a href="#cb1-113" aria-hidden="true" tabindex="-1"></a><span class="fu">## Questions I Still Have</span></span>
+<span id="cb1-114"><a href="#cb1-114" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-115"><a href="#cb1-115" aria-hidden="true" tabindex="-1"></a><span class="co">&lt;!-- CHANGE THIS --&gt;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 

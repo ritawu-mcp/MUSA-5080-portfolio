@@ -1,94 +1,115 @@
 ---
-title: "Week 4:how to process geospatial data"
-description: "table function and acs data"
-date: 2026-09-18
+title: "Week 9: Logistic Regression & Classification"
+description: "GLMs, link functions, odds and log-odds, spatial cross-validation, and the confusion matrix"
+date: 2026-10-23
 ---
 
 ## What We Did
 
-
+Generalized regression to outcomes that aren't continuous using GLMs and link functions.
+We focused on logistic regression for yes/no outcomes: moving between probability, odds,
+and log-odds; using geographic (grouped) cross-validation to avoid spatial leakage; and
+evaluating classifiers with a confusion matrix.
 
 ## Key Concepts
 
+- **GLM** = a linear predictor + a **link function** that keeps predictions within the
+  outcome's valid range
+- **Probability → odds → log-odds**: (0, 1) → (0, ∞) → (−∞, +∞)
+- **Sigmoid** turns a log-odds score back into a probability
+- **Spatial cross-validation**: hold out whole districts so the test data is truly unseen
+- **Sensitivity, specificity, precision** each answer a different question
 
+## Class Notes (10/23)
 
-## 0925 Notes
-GLM: generalized linear modeling
+### GLM: Generalized Linear Model
 
-deadly disease (Y/N) ~ genetic + exposure + age
+Example: deadly disease (Y/N) ~ genetics + exposure + age
 
-The GLM solution: link function
+**The GLM solution: a link function**
 
-Link (g): map outcome -> predictors
+- **Link (g)**: maps the outcome's expected value onto the scale of the linear predictor,
   without breaking the boundary rules
-Inverse Link (g^-1): mao predictors -> outcome
-  Turn a mathematical score into real world predictions
-  
-Model     Random Components     Bounded Expected value      link function               inverse Link
+- **Inverse link (g⁻¹)**: maps the linear predictor back to the outcome; turns a
+  mathematical score into a real-world prediction
 
-Logistic   Binomial (1/0)       Probability  P =(0,1)      Logit link ln(p/(1-p))       g^-1 Sigmoid Function    e^n/(1+e^n)
-Poisson   Poisson              P = (o, inf)               Log Link log (M)             
+| Model | Random component | Expected value | Link g | Inverse link g⁻¹ |
+|---|---|---|---|---|
+| Logistic | Binomial (1/0) | probability p ∈ (0, 1) | logit: ln(p / (1−p)) | sigmoid: eᶻ / (1 + eᶻ) |
+| Poisson | Poisson (counts) | mean μ ∈ (0, ∞) | log: ln(μ) | exp(z) |
 
+### Probability → odds → log-odds
 
-probability (p):    odds: p/ (1-p) -> log odds/logit Link 
-                    ln(p/(1-p)) -> b0+b1x1
-            p = e^z/(1+e^z) = 1/(1+e^z)
-            z = b0+b1x1
-            if z> 0     p> 50% risk
-            if z <0     p< 50% risk
-            z = 0       =50% risk  
-            
-Geographic cross validation:
-  random Folds        v.      District folds
-  random K-fold               just group together things in one district - so that we have real unknown data
-  might have spatial leakage/spillpver (near things might share something in common)
-  
-A decision about a person:
-  
-  odds = p/(1-p)    How many more times likely is it to happen than it doesn't
-  p = 0.8     odds:  0.8/0.2 = 4
-  p = 0.5     odds:  0.5/0.5 - 1
-  p = 0.455   odds: 0.455/0.545 = 0.835
-  for every 100 people not rearrested, 84 are
-  
-  
-  
-  Pro        odd            log-odds (log(odds))        ln - odd (a curve)
-  0.01      0.01/0.99=0.01      -4.6
-  0.1       0.1/0.9-0.11        -2.2
-  0.5         1                 0
-  0.8       0.8/0.2 = 4         1.38
-  0.9         9                 2.2
-  0.99        99                4.6
-  (0,1)     (0,inf)           (-inf, +inf)
-  
-P = 1/(1+ e^(b0+b1x1+b2x2+...))
-prob of recidivism = 0.63!
+$$
+\text{odds} = \frac{p}{1-p}, \qquad
+\text{logit}(p) = \ln\!\left(\frac{p}{1-p}\right) = z = \beta_0 + \beta_1 x_1 + \dots
+$$
 
-The Output
-term         log-odds                     odds ratio
-            >0 (percentage > 50%)         >1 (percentage > 50%)
-            
-Confusion Matrix
+$$
+p = \frac{e^{z}}{1 + e^{z}} = \frac{1}{1 + e^{-z}}
+$$
 
-            |     Actural 1   |   Actural 0
-----------------------------------------------
- Predict 1  |   True Positive | False Positive
- Predict 0  |  False Negative | True  Negative  
- 
-Sensitivity:
-- TP/(TP+FN)
-of all the people who had disease, how many did have disease
-Specificity:
-- TN/(TN+FP)
-of all the people who do not have disease, did we collectively learn about
+- z > 0 → p > 50%
+- z < 0 → p < 50%
+- z = 0 → p = 50%
 
-Prediction: TP/(TP+FP)
-of all predicted sick, how many % is really sick
--
+| Probability | Odds | Log-odds |
+|---|---|---|
+| 0.01 | 0.01 / 0.99 ≈ 0.01 | −4.6 |
+| 0.1 | 0.1 / 0.9 ≈ 0.11 | −2.2 |
+| 0.5 | 1 | 0 |
+| 0.8 | 0.8 / 0.2 = 4 | 1.39 |
+| 0.9 | 9 | 2.2 |
+| 0.99 | 99 | 4.6 |
+| **range: (0, 1)** | **(0, ∞)** | **(−∞, +∞)** |
+
+### Reading odds
+
+**Odds** = how many times more likely something is to happen than not to happen.
+
+- p = 0.8 → odds = 0.8 / 0.2 = 4
+- p = 0.5 → odds = 0.5 / 0.5 = 1
+- p = 0.455 → odds = 0.455 / 0.545 ≈ 0.835 → for every 100 people **not** rearrested,
+  about 84 **are**
+
+### Reading the output
+
+$$
+P = \frac{1}{1 + e^{-(\beta_0 + \beta_1 x_1 + \beta_2 x_2 + \dots)}}
+$$
+
+e.g. predicted probability of recidivism = 0.63
+
+| Term scale | Increases the probability | Decreases the probability |
+|---|---|---|
+| Coefficient (log-odds) | > 0 | < 0 |
+| Odds ratio = exp(β) | > 1 | < 1 |
+
+### Geographic cross-validation
+
+| Random k-fold | District (grouped) folds |
+|---|---|
+| test points sit right next to training points | hold out a whole district at a time |
+| **spatial leakage**: nearby places share things in common, so the score looks too good | the test data is truly unseen |
+
+### Confusion matrix
+
+| | Actual 1 | Actual 0 |
+|---|---|---|
+| **Predicted 1** | True Positive (TP) | False Positive (FP) |
+| **Predicted 0** | False Negative (FN) | True Negative (TN) |
+
+- **Sensitivity** (recall) = TP / (TP + FN): of everyone who **has** the disease, what
+  share did we catch?
+- **Specificity** = TN / (TN + FP): of everyone who does **not** have the disease, what
+  share did we correctly clear?
+- **Precision** = TP / (TP + FP): of everyone we **predicted** sick, what share is
+  really sick?
+
 ## Reflection
 
-
+<!-- CHANGE THIS: 3-4 sentences on what clicked this week -->
 
 ## Questions I Still Have
 
+<!-- CHANGE THIS -->

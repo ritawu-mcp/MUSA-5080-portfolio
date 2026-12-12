@@ -7,9 +7,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="dcterms.date" content="2026-09-11">
-<meta name="description" content="table function and acs data">
+<meta name="description" content="The grammar of graphics, and how to handle uncertainty in ACS estimates">
 
-<title>Week 3:ggplot &amp; margin of error – Rita Wu - MUSA 5080 Portfolio</title>
+<title>Week 3: ggplot &amp; Margins of Error – Rita Wu - MUSA 5080 Portfolio</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -111,6 +111,35 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   }
 }</script>
 
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 </head>
 
@@ -172,7 +201,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul>
   <li><a href="#what-we-did" id="toc-what-we-did" class="nav-link active" data-scroll-target="#what-we-did">What We Did</a></li>
   <li><a href="#key-concepts" id="toc-key-concepts" class="nav-link" data-scroll-target="#key-concepts">Key Concepts</a></li>
-  <li><a href="#notes" id="toc-notes" class="nav-link" data-scroll-target="#notes">0904 Notes</a></li>
+  <li><a href="#class-notes-0911" id="toc-class-notes-0911" class="nav-link" data-scroll-target="#class-notes-0911">Class Notes (09/11)</a>
+  <ul class="collapse">
+  <li><a href="#why-visualize-anscombes-quartet" id="toc-why-visualize-anscombes-quartet" class="nav-link" data-scroll-target="#why-visualize-anscombes-quartet">Why visualize? Anscombe’s Quartet</a></li>
+  <li><a href="#the-grammar-of-graphics-gg" id="toc-the-grammar-of-graphics-gg" class="nav-link" data-scroll-target="#the-grammar-of-graphics-gg">The Grammar of Graphics (“gg”)</a></li>
+  <li><a href="#building-a-plot-in-three-layers" id="toc-building-a-plot-in-three-layers" class="nav-link" data-scroll-target="#building-a-plot-in-three-layers">Building a plot in three layers</a></li>
+  <li><a href="#inside-vs.-outside-aes" id="toc-inside-vs.-outside-aes" class="nav-link" data-scroll-target="#inside-vs.-outside-aes">Inside vs.&nbsp;outside <code>aes()</code></a></li>
+  <li><a href="#choosing-a-geom" id="toc-choosing-a-geom" class="nav-link" data-scroll-target="#choosing-a-geom">Choosing a geom</a></li>
+  <li><a href="#error-bars" id="toc-error-bars" class="nav-link" data-scroll-target="#error-bars">Error bars</a></li>
+  <li><a href="#coefficient-of-variation-cv" id="toc-coefficient-of-variation-cv" class="nav-link" data-scroll-target="#coefficient-of-variation-cv">Coefficient of Variation (CV)</a></li>
+  <li><a href="#derived-uncertainty" id="toc-derived-uncertainty" class="nav-link" data-scroll-target="#derived-uncertainty">Derived uncertainty</a></li>
+  <li><a href="#change-over-time" id="toc-change-over-time" class="nav-link" data-scroll-target="#change-over-time">Change over time</a></li>
+  </ul></li>
   <li><a href="#reflection" id="toc-reflection" class="nav-link" data-scroll-target="#reflection">Reflection</a></li>
   <li><a href="#questions-i-still-have" id="toc-questions-i-still-have" class="nav-link" data-scroll-target="#questions-i-still-have">Questions I Still Have</a></li>
   </ul>
@@ -183,12 +223,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<div class="quarto-title-block"><div><h1 class="title">Week 3:ggplot &amp; margin of error</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
+<div class="quarto-title-block"><div><h1 class="title">Week 3: ggplot &amp; Margins of Error</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
 </div>
 
 <div>
   <div class="description">
-    table function and acs data
+    The grammar of graphics, and how to handle uncertainty in ACS estimates
   </div>
 </div>
 
@@ -213,62 +253,235 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <section id="what-we-did" class="level2">
 <h2 class="anchored" data-anchor-id="what-we-did">What We Did</h2>
+<p>Learned to build plots with ggplot2 by mapping data columns to visual properties, then worked with uncertainty in ACS data: reliability (CV), MOEs for derived estimates, and testing whether a change over time is real.</p>
 </section>
 <section id="key-concepts" class="level2">
 <h2 class="anchored" data-anchor-id="key-concepts">Key Concepts</h2>
+<ul>
+<li>A plot is a <strong>mapping from columns in the data to visual properties</strong> on the page</li>
+<li>ggplot = <strong>data + <code>aes()</code> + <code>geom_*()</code></strong></li>
+<li>Mapping a variable goes <strong>inside</strong> <code>aes()</code>; a fixed style goes <strong>outside</strong></li>
+<li><strong>CV</strong> = SE / estimate × 100 measures how reliable an estimate is</li>
+<li><strong>SE = MOE / 1.645</strong> (ACS MOEs are at 90% confidence)</li>
+<li>To compare two years, compare <strong>non-overlapping</strong> ACS periods and test the difference</li>
+</ul>
 </section>
-<section id="notes" class="level2">
-<h2 class="anchored" data-anchor-id="notes">0904 Notes</h2>
-<p>Ansombe’s quartet - same mean X.Y correlation, regression line plot is a mapping from columns in your data to visual properties on your page. (“Grammar of Graphics”) - “gg”</p>
+<section id="class-notes-0911" class="level2">
+<h2 class="anchored" data-anchor-id="class-notes-0911">Class Notes (09/11)</h2>
+<section id="why-visualize-anscombes-quartet" class="level3">
+<h3 class="anchored" data-anchor-id="why-visualize-anscombes-quartet">Why visualize? Anscombe’s Quartet</h3>
+<p>Four datasets with the <strong>same</strong> mean of X and Y, correlation, and regression line look completely different when plotted. Summary statistics alone can hide the story.</p>
+</section>
+<section id="the-grammar-of-graphics-gg" class="level3">
+<h3 class="anchored" data-anchor-id="the-grammar-of-graphics-gg">The Grammar of Graphics (“gg”)</h3>
+<p>A plot maps columns in your data to visual properties on the page:</p>
 <table class="caption-top table">
 <thead>
 <tr class="header">
-<th>Your Data</th>
-<th>Page (Canvas)</th>
+<th>Your data</th>
+<th>→</th>
+<th>Page (canvas)</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>estimate ——&gt;</td>
-<td>Position on the y-axis</td>
+<td>estimate</td>
+<td>→</td>
+<td>position on the y-axis</td>
 </tr>
 <tr class="even">
-<td>Population ——&gt;</td>
-<td>Position on x-axis</td>
+<td>population</td>
+<td>→</td>
+<td>position on the x-axis</td>
 </tr>
 <tr class="odd">
-<td>reliability ——&gt;</td>
+<td>reliability</td>
+<td>→</td>
 <td>color</td>
 </tr>
 <tr class="even">
-<td>MOE ——&gt;</td>
+<td>MOE</td>
+<td>→</td>
 <td>size</td>
 </tr>
 </tbody>
 </table>
-<p>1。 P &lt;- ggplot (data) -&gt; create the blank canvas (data i am using) 2. aes( ) aesthetic mappings, no decorating 3. geom_() the shape / type of chart</p>
-<p>ggplot(tract_data) + aes(x = population, y = MOE_pct) + geom_point()</p>
-<pre><code>   inside aes()                 |            Not inside</code></pre>
-<p>aes(color = reliability) aes(color = “blue”) IT WILL NOT WORK | geom_point(color = “blue”) THIS IS RIGHT</p>
-<p>geometery options: - how a variable is speard out geom_histogram() only x variable - how do two varibles relate? geom_point() - how two groups compare geom_boxplot() geom_ - how do things change over time geom_line() - how uncertainty is a value geom_errorbar()</p>
-<p>small multiple plots: - facet_wraps(~reliability)</p>
-<p>Error Bar</p>
-<p>county_data %&gt;% ggplot(aes(x = NAME, y = estimate)) + geom_col() + geom_errorbar(aes(ymin = estimate - moe, ymax = estimate + moe))</p>
-<p>coefficient of variation (CV) - relative measure of sampling error standard error / estimate * 100</p>
-<p>low CV: 15% -&gt; high reliability medium: 15-30%<br>
-high: 30 high sampling error</p>
-<p>Derived Uncertainty poverty rate: # in poverty (+ - moe)/ total pop (+ - moe)</p>
-<p>function: - moe.sum() -&gt; adding estimates together - moe.prop() -&gt; one estimate as share of another - moe.raho() -&gt; pop# / HHincome one not a subset of another</p>
-<p>change over time: 1. the overlapping intervals 2019-2023, 2018 - 2022 compare Non-overlapping intervals 2014-2018 v. 2019-2023</p>
-<p>example: - 2014-2018: 45,000 +- 8,000 -&gt; is that true if anybody growth by 17,000? - 2019-2023: 62,000 +- 11,000</p>
-<p>The Math. The Standard Error of Difference SEdiff = sqrt (SE1^2 + SE2^2) z = (est1 - est2)/SEdiff</p>
-<p>sqrt((8000/1.645)^2 + (11000/1.645)^2) = 8,268 confidence interval of change difference +- (1.645 * SEdiff) interval = $17,000 +- (1.645 * 8.268) = 17,000 +- 13,691 [3,399 -&gt; 30,601]</p>
+</section>
+<section id="building-a-plot-in-three-layers" class="level3">
+<h3 class="anchored" data-anchor-id="building-a-plot-in-three-layers">Building a plot in three layers</h3>
+<ol type="1">
+<li><code>ggplot(data)</code>: create the blank canvas (which data I’m using)</li>
+<li><code>aes()</code>: aesthetic mappings (which column goes to which visual property; no decorating)</li>
+<li><code>geom_*()</code>: the shape / type of chart</li>
+</ol>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(tract_data) <span class="sc">+</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">aes</span>(<span class="at">x =</span> population, <span class="at">y =</span> MOE_pct) <span class="sc">+</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="inside-vs.-outside-aes" class="level3">
+<h3 class="anchored" data-anchor-id="inside-vs.-outside-aes">Inside vs.&nbsp;outside <code>aes()</code></h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Inside <code>aes()</code>: maps a <strong>variable</strong></th>
+<th>Outside <code>aes()</code>: sets a <strong>fixed style</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>aes(color = reliability)</code> ✅</td>
+<td><code>geom_point(color = "blue")</code> ✅</td>
+</tr>
+<tr class="even">
+<td><code>aes(color = "blue")</code> ❌ does not make points blue</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="choosing-a-geom" class="level3">
+<h3 class="anchored" data-anchor-id="choosing-a-geom">Choosing a geom</h3>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Question</th>
+<th>Geom</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>How is one variable spread out?</td>
+<td><code>geom_histogram()</code> (x only)</td>
+</tr>
+<tr class="even">
+<td>How do two variables relate?</td>
+<td><code>geom_point()</code></td>
+</tr>
+<tr class="odd">
+<td>How do groups compare?</td>
+<td><code>geom_boxplot()</code>, <code>geom_col()</code></td>
+</tr>
+<tr class="even">
+<td>How do things change over time?</td>
+<td><code>geom_line()</code></td>
+</tr>
+<tr class="odd">
+<td>How uncertain is a value?</td>
+<td><code>geom_errorbar()</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Small multiples</strong>: one panel per group.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>reliability)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="error-bars" class="level3">
+<h3 class="anchored" data-anchor-id="error-bars">Error bars</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>county_data <span class="sc">%&gt;%</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> NAME, <span class="at">y =</span> estimate)) <span class="sc">+</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>() <span class="sc">+</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_errorbar</span>(<span class="fu">aes</span>(<span class="at">ymin =</span> estimate <span class="sc">-</span> moe, <span class="at">ymax =</span> estimate <span class="sc">+</span> moe))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="coefficient-of-variation-cv" class="level3">
+<h3 class="anchored" data-anchor-id="coefficient-of-variation-cv">Coefficient of Variation (CV)</h3>
+<p>A <strong>relative</strong> measure of sampling error:</p>
+<p><span class="math display">\[
+CV = \frac{SE}{\text{estimate}} \times 100, \qquad SE = \frac{MOE}{1.645}
+\]</span></p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>CV</th>
+<th>Reliability</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>&lt; 15%</td>
+<td>high</td>
+</tr>
+<tr class="even">
+<td>15–30%</td>
+<td>medium (use with caution)</td>
+</tr>
+<tr class="odd">
+<td>&gt; 30%</td>
+<td>low (high sampling error)</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="derived-uncertainty" class="level3">
+<h3 class="anchored" data-anchor-id="derived-uncertainty">Derived uncertainty</h3>
+<p>When I compute a new number from estimates, its MOE has to be computed too. For example, a poverty rate = people in poverty (± MOE) / total population (± MOE).</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>tidycensus function</th>
+<th>Use when</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>moe_sum()</code></td>
+<td>adding estimates together</td>
+</tr>
+<tr class="even">
+<td><code>moe_prop()</code></td>
+<td>one estimate is a <strong>share</strong> of another (numerator is a subset of the denominator), e.g.&nbsp;poverty rate</td>
+</tr>
+<tr class="odd">
+<td><code>moe_ratio()</code></td>
+<td>dividing estimates where the numerator is <strong>not</strong> a subset of the denominator</td>
+</tr>
+<tr class="even">
+<td><code>moe_product()</code></td>
+<td>multiplying estimates</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="change-over-time" class="level3">
+<h3 class="anchored" data-anchor-id="change-over-time">Change over time</h3>
+<p><strong>Rule 1: don’t compare overlapping periods.</strong> 2018–2022 and 2019–2023 share four of their five years. Compare <strong>non-overlapping</strong> periods, e.g.&nbsp;2014–2018 vs.&nbsp;2019–2023.</p>
+<p><strong>Rule 2: test whether the change is bigger than the noise.</strong></p>
+<p>Example:</p>
+<ul>
+<li>2014–2018: 45,000 ± 8,000</li>
+<li>2019–2023: 62,000 ± 11,000</li>
+<li>Growth of 17,000. Is it real?</li>
+</ul>
+<p>Standard error of the difference:</p>
+<p><span class="math display">\[
+SE_{diff} = \sqrt{SE_1^2 + SE_2^2}, \qquad z = \frac{est_2 - est_1}{SE_{diff}}
+\]</span></p>
+<p><span class="math display">\[
+SE_{diff} = \sqrt{\left(\tfrac{8{,}000}{1.645}\right)^2 + \left(\tfrac{11{,}000}{1.645}\right)^2} \approx 8{,}268
+\]</span></p>
+<p><span class="math display">\[
+z = \frac{17{,}000}{8{,}268} \approx 2.06 &gt; 1.645 \;\Rightarrow\; \text{significant at 90\%}
+\]</span></p>
+<p>90% confidence interval of the change:</p>
+<p><span class="math display">\[
+17{,}000 \pm 1.645 \times 8{,}268 = 17{,}000 \pm 13{,}601 \;\Rightarrow\; [3{,}399,\ 30{,}601]
+\]</span></p>
+<p>The interval doesn’t include 0, so the growth is real. But the true change could be anywhere from about 3,400 to 30,600.</p>
+</section>
 </section>
 <section id="reflection" class="level2">
 <h2 class="anchored" data-anchor-id="reflection">Reflection</h2>
+<!-- CHANGE THIS: 3-4 sentences on what clicked this week -->
 </section>
 <section id="questions-i-still-have" class="level2">
 <h2 class="anchored" data-anchor-id="questions-i-still-have">Questions I Still Have</h2>
+<!-- CHANGE THIS -->
 
 
 <!-- -->
@@ -727,107 +940,158 @@ high: 30 high sampling error</p>
     }
   });
   </script><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Week 3:ggplot &amp; margin of error"</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="an">description:</span><span class="co"> "table function and acs data"</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="an">date:</span><span class="co"> 2026-09-11</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="fu">## What We Did</span></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="fu">## Key Concepts</span></span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="fu">## 0904 Notes</span></span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>Ansombe's quartet</span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>same mean X.Y correlation, regression line</span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>plot is a mapping from columns in your data to visual properties on your page. ("Grammar of Graphics") - "gg"</span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>Your Data                   Page (Canvas)</span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>---------                   ------------</span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>estimate       ------&gt;      Position on the y-axis</span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>Population     ------&gt;      Position on x-axis</span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>reliability    ------&gt;      color</span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>MOE            ------&gt;      size</span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>1。   P &lt;- ggplot (data)  -&gt; create the blank canvas (data i am using)</span>
-<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a><span class="ss">2.    </span>aes( )                 aesthetic mappings, no decorating </span>
-<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a><span class="ss">3.    </span>geom_()                the shape / type of chart </span>
-<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>ggplot(tract_data) +</span>
-<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>  aes(x = population, y = MOE_pct) +</span>
-<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>    geom_point()</span>
-<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a><span class="in">    </span></span>
-<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a><span class="in">       inside aes()                 |            Not inside</span></span>
-<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>   aes(color = reliability)</span>
-<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>   aes(color = "blue") IT WILL NOT WORK    |     geom_point(color = "blue")  THIS IS RIGHT</span>
-<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a>geometery options:</span>
-<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>how a variable is speard out         geom_histogram()    only x variable</span>
-<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>how do two varibles relate?          geom_point()</span>
-<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>how two groups compare                geom_boxplot()  geom_</span>
-<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>how do things change over time       geom_line()</span>
-<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>how uncertainty is a value           geom_errorbar()</span>
-<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a>small multiple plots:</span>
-<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>facet_wraps(~reliability)</span>
-<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a>Error Bar</span>
-<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a>county_data %&gt;%</span>
-<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a>  ggplot(aes(x = NAME, y = estimate)) +</span>
-<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a>  geom_col() +</span>
-<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a>  geom_errorbar(aes(ymin = estimate - moe, ymax = estimate + moe))</span>
-<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a>coefficient of variation (CV)</span>
-<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>relative measure of sampling error</span>
-<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a>  standard error / estimate * 100</span>
-<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a>  </span>
-<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a>low CV: 15%  -&gt; high reliability</span>
-<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a>medium: 15-30%  </span>
-<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a>high: 30 high sampling error</span>
-<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a>Derived Uncertainty </span>
-<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a>  poverty rate: # in poverty (+ - moe)/ total pop (+ - moe)</span>
-<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a>function:</span>
-<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>moe.sum()  -&gt; adding estimates together</span>
-<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>moe.prop()  -&gt; one estimate as share of another</span>
-<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>moe.raho()  -&gt;  pop# / HHincome  one not a subset of another </span>
-<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a>change over time: </span>
-<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a><span class="ss">  1. </span>the overlapping intervals </span>
-<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a>     2019-2023, 2018 - 2022</span>
-<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a>     compare Non-overlapping intervals 2014-2018 v. 2019-2023</span>
-<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a>     </span>
-<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a>  example:</span>
-<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a><span class="ss">  - </span>2014-2018: 45,000 +- 8,000               -&gt; is that true if anybody growth by 17,000?</span>
-<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a><span class="ss">  - </span>2019-2023: 62,000 +- 11,000</span>
-<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a>  </span>
-<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a>  The Math. The Standard Error of Difference</span>
-<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a>  SEdiff = sqrt (SE1^2 + SE2^2)</span>
-<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a>  z = (est1 - est2)/SEdiff</span>
-<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a>  </span>
-<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a>  sqrt((8000/1.645)^2 + (11000/1.645)^2) = 8,268</span>
-<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a>  confidence interval of change</span>
-<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a>    difference +- (1.645 * SEdiff)</span>
-<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a>    interval = $17,000 +- (1.645 * 8.268)  = 17,000 +- 13,691</span>
-<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a>    <span class="co">[</span><span class="ot">3,399 -&gt; 30,601</span><span class="co">]</span></span>
-<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a>  </span>
-<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a><span class="fu">## Reflection</span></span>
-<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a><span class="fu">## Questions I Still Have</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Week 3: ggplot &amp; Margins of Error"</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="an">description:</span><span class="co"> "The grammar of graphics, and how to handle uncertainty in ACS estimates"</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="an">date:</span><span class="co"> 2026-09-11</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="fu">## What We Did</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>Learned to build plots with ggplot2 by mapping data columns to visual properties, then</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>worked with uncertainty in ACS data: reliability (CV), MOEs for derived estimates, and</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>testing whether a change over time is real.</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a><span class="fu">## Key Concepts</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>A plot is a **mapping from columns in the data to visual properties** on the page</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>ggplot = **data + `aes()` + `geom_*()`**</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Mapping a variable goes **inside** `aes()`; a fixed style goes **outside**</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**CV** = SE / estimate × 100 measures how reliable an estimate is</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**SE = MOE / 1.645** (ACS MOEs are at 90% confidence)</span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>To compare two years, compare **non-overlapping** ACS periods and test the difference</span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a><span class="fu">## Class Notes (09/11)</span></span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a><span class="fu">### Why visualize? Anscombe's Quartet</span></span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>Four datasets with the **same** mean of X and Y, correlation, and regression line look</span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>completely different when plotted. Summary statistics alone can hide the story.</span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a><span class="fu">### The Grammar of Graphics ("gg")</span></span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a>A plot maps columns in your data to visual properties on the page:</span>
+<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Your data <span class="pp">|</span> → <span class="pp">|</span> Page (canvas) <span class="pp">|</span></span>
+<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
+<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> estimate <span class="pp">|</span> → <span class="pp">|</span> position on the y-axis <span class="pp">|</span></span>
+<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> population <span class="pp">|</span> → <span class="pp">|</span> position on the x-axis <span class="pp">|</span></span>
+<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> reliability <span class="pp">|</span> → <span class="pp">|</span> color <span class="pp">|</span></span>
+<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> MOE <span class="pp">|</span> → <span class="pp">|</span> size <span class="pp">|</span></span>
+<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a><span class="fu">### Building a plot in three layers</span></span>
+<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span><span class="in">`ggplot(data)`</span>: create the blank canvas (which data I'm using)</span>
+<span id="cb4-43"><a href="#cb4-43" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span><span class="in">`aes()`</span>: aesthetic mappings (which column goes to which visual property; no decorating)</span>
+<span id="cb4-44"><a href="#cb4-44" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span><span class="in">`geom_*()`</span>: the shape / type of chart</span>
+<span id="cb4-45"><a href="#cb4-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-46"><a href="#cb4-46" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb4-47"><a href="#cb4-47" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(tract_data) <span class="sc">+</span></span>
+<span id="cb4-48"><a href="#cb4-48" aria-hidden="true" tabindex="-1"></a>  <span class="fu">aes</span>(<span class="at">x =</span> population, <span class="at">y =</span> MOE_pct) <span class="sc">+</span></span>
+<span id="cb4-49"><a href="#cb4-49" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>()</span>
+<span id="cb4-50"><a href="#cb4-50" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb4-51"><a href="#cb4-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-52"><a href="#cb4-52" aria-hidden="true" tabindex="-1"></a><span class="fu">### Inside vs. outside `aes()`</span></span>
+<span id="cb4-53"><a href="#cb4-53" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-54"><a href="#cb4-54" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Inside <span class="in">`aes()`</span>: maps a **variable** | Outside `aes()`: sets a **fixed style** <span class="pp">|</span></span>
+<span id="cb4-55"><a href="#cb4-55" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
+<span id="cb4-56"><a href="#cb4-56" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`aes(color = reliability)`</span> ✅ <span class="pp">|</span> <span class="in">`geom_point(color = "blue")`</span> ✅ <span class="pp">|</span></span>
+<span id="cb4-57"><a href="#cb4-57" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`aes(color = "blue")`</span> ❌ does not make points blue <span class="pp">|</span> <span class="pp">|</span></span>
+<span id="cb4-58"><a href="#cb4-58" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-59"><a href="#cb4-59" aria-hidden="true" tabindex="-1"></a><span class="fu">### Choosing a geom</span></span>
+<span id="cb4-60"><a href="#cb4-60" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-61"><a href="#cb4-61" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Question <span class="pp">|</span> Geom <span class="pp">|</span></span>
+<span id="cb4-62"><a href="#cb4-62" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
+<span id="cb4-63"><a href="#cb4-63" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> How is one variable spread out? <span class="pp">|</span> <span class="in">`geom_histogram()`</span> (x only) <span class="pp">|</span></span>
+<span id="cb4-64"><a href="#cb4-64" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> How do two variables relate? <span class="pp">|</span> <span class="in">`geom_point()`</span> <span class="pp">|</span></span>
+<span id="cb4-65"><a href="#cb4-65" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> How do groups compare? <span class="pp">|</span> <span class="in">`geom_boxplot()`</span>, <span class="in">`geom_col()`</span> <span class="pp">|</span></span>
+<span id="cb4-66"><a href="#cb4-66" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> How do things change over time? <span class="pp">|</span> <span class="in">`geom_line()`</span> <span class="pp">|</span></span>
+<span id="cb4-67"><a href="#cb4-67" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> How uncertain is a value? <span class="pp">|</span> <span class="in">`geom_errorbar()`</span> <span class="pp">|</span></span>
+<span id="cb4-68"><a href="#cb4-68" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-69"><a href="#cb4-69" aria-hidden="true" tabindex="-1"></a>**Small multiples**: one panel per group.</span>
+<span id="cb4-70"><a href="#cb4-70" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-71"><a href="#cb4-71" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb4-72"><a href="#cb4-72" aria-hidden="true" tabindex="-1"></a><span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>reliability)</span>
+<span id="cb4-73"><a href="#cb4-73" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb4-74"><a href="#cb4-74" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-75"><a href="#cb4-75" aria-hidden="true" tabindex="-1"></a><span class="fu">### Error bars</span></span>
+<span id="cb4-76"><a href="#cb4-76" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-77"><a href="#cb4-77" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb4-78"><a href="#cb4-78" aria-hidden="true" tabindex="-1"></a>county_data <span class="sc">%&gt;%</span></span>
+<span id="cb4-79"><a href="#cb4-79" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> NAME, <span class="at">y =</span> estimate)) <span class="sc">+</span></span>
+<span id="cb4-80"><a href="#cb4-80" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>() <span class="sc">+</span></span>
+<span id="cb4-81"><a href="#cb4-81" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_errorbar</span>(<span class="fu">aes</span>(<span class="at">ymin =</span> estimate <span class="sc">-</span> moe, <span class="at">ymax =</span> estimate <span class="sc">+</span> moe))</span>
+<span id="cb4-82"><a href="#cb4-82" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb4-83"><a href="#cb4-83" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-84"><a href="#cb4-84" aria-hidden="true" tabindex="-1"></a><span class="fu">### Coefficient of Variation (CV)</span></span>
+<span id="cb4-85"><a href="#cb4-85" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-86"><a href="#cb4-86" aria-hidden="true" tabindex="-1"></a>A **relative** measure of sampling error:</span>
+<span id="cb4-87"><a href="#cb4-87" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-88"><a href="#cb4-88" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-89"><a href="#cb4-89" aria-hidden="true" tabindex="-1"></a>CV = \frac{SE}{\text{estimate}} \times 100, \qquad SE = \frac{MOE}{1.645}</span>
+<span id="cb4-90"><a href="#cb4-90" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-91"><a href="#cb4-91" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-92"><a href="#cb4-92" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> CV <span class="pp">|</span> Reliability <span class="pp">|</span></span>
+<span id="cb4-93"><a href="#cb4-93" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
+<span id="cb4-94"><a href="#cb4-94" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> &lt; 15% <span class="pp">|</span> high <span class="pp">|</span></span>
+<span id="cb4-95"><a href="#cb4-95" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 15–30% <span class="pp">|</span> medium (use with caution) <span class="pp">|</span></span>
+<span id="cb4-96"><a href="#cb4-96" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> &gt; 30% <span class="pp">|</span> low (high sampling error) <span class="pp">|</span></span>
+<span id="cb4-97"><a href="#cb4-97" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-98"><a href="#cb4-98" aria-hidden="true" tabindex="-1"></a><span class="fu">### Derived uncertainty</span></span>
+<span id="cb4-99"><a href="#cb4-99" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-100"><a href="#cb4-100" aria-hidden="true" tabindex="-1"></a>When I compute a new number from estimates, its MOE has to be computed too. For example,</span>
+<span id="cb4-101"><a href="#cb4-101" aria-hidden="true" tabindex="-1"></a>a poverty rate = people in poverty (± MOE) / total population (± MOE).</span>
+<span id="cb4-102"><a href="#cb4-102" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-103"><a href="#cb4-103" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> tidycensus function <span class="pp">|</span> Use when <span class="pp">|</span></span>
+<span id="cb4-104"><a href="#cb4-104" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
+<span id="cb4-105"><a href="#cb4-105" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`moe_sum()`</span> <span class="pp">|</span> adding estimates together <span class="pp">|</span></span>
+<span id="cb4-106"><a href="#cb4-106" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`moe_prop()`</span> <span class="pp">|</span> one estimate is a **share** of another (numerator is a subset of the denominator), e.g. poverty rate <span class="pp">|</span></span>
+<span id="cb4-107"><a href="#cb4-107" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`moe_ratio()`</span> <span class="pp">|</span> dividing estimates where the numerator is **not** a subset of the denominator <span class="pp">|</span></span>
+<span id="cb4-108"><a href="#cb4-108" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="in">`moe_product()`</span> <span class="pp">|</span> multiplying estimates <span class="pp">|</span></span>
+<span id="cb4-109"><a href="#cb4-109" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-110"><a href="#cb4-110" aria-hidden="true" tabindex="-1"></a><span class="fu">### Change over time</span></span>
+<span id="cb4-111"><a href="#cb4-111" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-112"><a href="#cb4-112" aria-hidden="true" tabindex="-1"></a>**Rule 1: don't compare overlapping periods.** 2018–2022 and 2019–2023 share four of</span>
+<span id="cb4-113"><a href="#cb4-113" aria-hidden="true" tabindex="-1"></a>their five years. Compare **non-overlapping** periods, e.g. 2014–2018 vs. 2019–2023.</span>
+<span id="cb4-114"><a href="#cb4-114" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-115"><a href="#cb4-115" aria-hidden="true" tabindex="-1"></a>**Rule 2: test whether the change is bigger than the noise.**</span>
+<span id="cb4-116"><a href="#cb4-116" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-117"><a href="#cb4-117" aria-hidden="true" tabindex="-1"></a>Example:</span>
+<span id="cb4-118"><a href="#cb4-118" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-119"><a href="#cb4-119" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>2014–2018: 45,000 ± 8,000</span>
+<span id="cb4-120"><a href="#cb4-120" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>2019–2023: 62,000 ± 11,000</span>
+<span id="cb4-121"><a href="#cb4-121" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Growth of 17,000. Is it real?</span>
+<span id="cb4-122"><a href="#cb4-122" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-123"><a href="#cb4-123" aria-hidden="true" tabindex="-1"></a>Standard error of the difference:</span>
+<span id="cb4-124"><a href="#cb4-124" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-125"><a href="#cb4-125" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-126"><a href="#cb4-126" aria-hidden="true" tabindex="-1"></a>SE_{diff} = \sqrt{SE_1^2 + SE_2^2}, \qquad z = \frac{est_2 - est_1}{SE_{diff}}</span>
+<span id="cb4-127"><a href="#cb4-127" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-128"><a href="#cb4-128" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-129"><a href="#cb4-129" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-130"><a href="#cb4-130" aria-hidden="true" tabindex="-1"></a>SE_{diff} = \sqrt{\left(\tfrac{8{,}000}{1.645}\right)^2 + \left(\tfrac{11{,}000}{1.645}\right)^2} \approx 8{,}268</span>
+<span id="cb4-131"><a href="#cb4-131" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-132"><a href="#cb4-132" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-133"><a href="#cb4-133" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-134"><a href="#cb4-134" aria-hidden="true" tabindex="-1"></a>z = \frac{17{,}000}{8{,}268} \approx 2.06 &gt; 1.645 \;\Rightarrow\; \text{significant at 90\%}</span>
+<span id="cb4-135"><a href="#cb4-135" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-136"><a href="#cb4-136" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-137"><a href="#cb4-137" aria-hidden="true" tabindex="-1"></a>90% confidence interval of the change:</span>
+<span id="cb4-138"><a href="#cb4-138" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-139"><a href="#cb4-139" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-140"><a href="#cb4-140" aria-hidden="true" tabindex="-1"></a>17{,}000 \pm 1.645 \times 8{,}268 = 17{,}000 \pm 13{,}601 \;\Rightarrow\; <span class="co">[</span><span class="ot">3{,}399,\ 30{,}601</span><span class="co">]</span></span>
+<span id="cb4-141"><a href="#cb4-141" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb4-142"><a href="#cb4-142" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-143"><a href="#cb4-143" aria-hidden="true" tabindex="-1"></a>The interval doesn't include 0, so the growth is real. But the true change could be</span>
+<span id="cb4-144"><a href="#cb4-144" aria-hidden="true" tabindex="-1"></a>anywhere from about 3,400 to 30,600.</span>
+<span id="cb4-145"><a href="#cb4-145" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-146"><a href="#cb4-146" aria-hidden="true" tabindex="-1"></a><span class="fu">## Reflection</span></span>
+<span id="cb4-147"><a href="#cb4-147" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-148"><a href="#cb4-148" aria-hidden="true" tabindex="-1"></a><span class="co">&lt;!-- CHANGE THIS: 3-4 sentences on what clicked this week --&gt;</span></span>
+<span id="cb4-149"><a href="#cb4-149" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-150"><a href="#cb4-150" aria-hidden="true" tabindex="-1"></a><span class="fu">## Questions I Still Have</span></span>
+<span id="cb4-151"><a href="#cb4-151" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-152"><a href="#cb4-152" aria-hidden="true" tabindex="-1"></a><span class="co">&lt;!-- CHANGE THIS --&gt;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 

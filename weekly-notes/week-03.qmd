@@ -1,102 +1,152 @@
 ---
-title: "Week 3:ggplot & margin of error"
-description: "table function and acs data"
+title: "Week 3: ggplot & Margins of Error"
+description: "The grammar of graphics, and how to handle uncertainty in ACS estimates"
 date: 2026-09-11
 ---
 
 ## What We Did
 
-
+Learned to build plots with ggplot2 by mapping data columns to visual properties, then
+worked with uncertainty in ACS data: reliability (CV), MOEs for derived estimates, and
+testing whether a change over time is real.
 
 ## Key Concepts
 
+- A plot is a **mapping from columns in the data to visual properties** on the page
+- ggplot = **data + `aes()` + `geom_*()`**
+- Mapping a variable goes **inside** `aes()`; a fixed style goes **outside**
+- **CV** = SE / estimate × 100 measures how reliable an estimate is
+- **SE = MOE / 1.645** (ACS MOEs are at 90% confidence)
+- To compare two years, compare **non-overlapping** ACS periods and test the difference
 
+## Class Notes (09/11)
 
-## 0904 Notes
+### Why visualize? Anscombe's Quartet
 
-Ansombe's quartet
-- same mean X.Y correlation, regression line
-plot is a mapping from columns in your data to visual properties on your page. ("Grammar of Graphics") - "gg"
+Four datasets with the **same** mean of X and Y, correlation, and regression line look
+completely different when plotted. Summary statistics alone can hide the story.
 
-Your Data                   Page (Canvas)
----------                   ------------
-estimate       ------>      Position on the y-axis
-Population     ------>      Position on x-axis
-reliability    ------>      color
-MOE            ------>      size
+### The Grammar of Graphics ("gg")
 
+A plot maps columns in your data to visual properties on the page:
 
-1。   P <- ggplot (data)  -> create the blank canvas (data i am using)
-2.    aes( )                 aesthetic mappings, no decorating 
-3.    geom_()                the shape / type of chart 
+| Your data | → | Page (canvas) |
+|---|---|---|
+| estimate | → | position on the y-axis |
+| population | → | position on the x-axis |
+| reliability | → | color |
+| MOE | → | size |
 
+### Building a plot in three layers
+
+1. `ggplot(data)`: create the blank canvas (which data I'm using)
+2. `aes()`: aesthetic mappings (which column goes to which visual property; no decorating)
+3. `geom_*()`: the shape / type of chart
+
+```r
 ggplot(tract_data) +
   aes(x = population, y = MOE_pct) +
-    geom_point()
-    
-    
-       inside aes()                 |            Not inside
-   aes(color = reliability)
-   aes(color = "blue") IT WILL NOT WORK    |     geom_point(color = "blue")  THIS IS RIGHT
+  geom_point()
+```
 
+### Inside vs. outside `aes()`
 
-geometery options:
-- how a variable is speard out         geom_histogram()    only x variable
-- how do two varibles relate?          geom_point()
-- how two groups compare                geom_boxplot()  geom_
-- how do things change over time       geom_line()
-- how uncertainty is a value           geom_errorbar()
+| Inside `aes()`: maps a **variable** | Outside `aes()`: sets a **fixed style** |
+|---|---|
+| `aes(color = reliability)` ✅ | `geom_point(color = "blue")` ✅ |
+| `aes(color = "blue")` ❌ does not make points blue | |
 
-small multiple plots:
-- facet_wraps(~reliability)
+### Choosing a geom
 
-Error Bar
+| Question | Geom |
+|---|---|
+| How is one variable spread out? | `geom_histogram()` (x only) |
+| How do two variables relate? | `geom_point()` |
+| How do groups compare? | `geom_boxplot()`, `geom_col()` |
+| How do things change over time? | `geom_line()` |
+| How uncertain is a value? | `geom_errorbar()` |
 
+**Small multiples**: one panel per group.
+
+```r
++ facet_wrap(~reliability)
+```
+
+### Error bars
+
+```r
 county_data %>%
   ggplot(aes(x = NAME, y = estimate)) +
   geom_col() +
   geom_errorbar(aes(ymin = estimate - moe, ymax = estimate + moe))
+```
 
+### Coefficient of Variation (CV)
 
-coefficient of variation (CV)
-- relative measure of sampling error
-  standard error / estimate * 100
-  
-low CV: 15%  -> high reliability
-medium: 15-30%  
-high: 30 high sampling error
+A **relative** measure of sampling error:
 
-Derived Uncertainty 
-  poverty rate: # in poverty (+ - moe)/ total pop (+ - moe)
+$$
+CV = \frac{SE}{\text{estimate}} \times 100, \qquad SE = \frac{MOE}{1.645}
+$$
 
-function:
-- moe.sum()  -> adding estimates together
-- moe.prop()  -> one estimate as share of another
-- moe.raho()  ->  pop# / HHincome  one not a subset of another 
+| CV | Reliability |
+|---|---|
+| < 15% | high |
+| 15–30% | medium (use with caution) |
+| > 30% | low (high sampling error) |
 
+### Derived uncertainty
 
-change over time: 
-  1. the overlapping intervals 
-     2019-2023, 2018 - 2022
-     compare Non-overlapping intervals 2014-2018 v. 2019-2023
-     
-  example:
-  - 2014-2018: 45,000 +- 8,000               -> is that true if anybody growth by 17,000?
-  - 2019-2023: 62,000 +- 11,000
-  
-  The Math. The Standard Error of Difference
-  SEdiff = sqrt (SE1^2 + SE2^2)
-  z = (est1 - est2)/SEdiff
-  
-  sqrt((8000/1.645)^2 + (11000/1.645)^2) = 8,268
-  confidence interval of change
-    difference +- (1.645 * SEdiff)
-    interval = $17,000 +- (1.645 * 8.268)  = 17,000 +- 13,691
-    [3,399 -> 30,601]
-  
+When I compute a new number from estimates, its MOE has to be computed too. For example,
+a poverty rate = people in poverty (± MOE) / total population (± MOE).
+
+| tidycensus function | Use when |
+|---|---|
+| `moe_sum()` | adding estimates together |
+| `moe_prop()` | one estimate is a **share** of another (numerator is a subset of the denominator), e.g. poverty rate |
+| `moe_ratio()` | dividing estimates where the numerator is **not** a subset of the denominator |
+| `moe_product()` | multiplying estimates |
+
+### Change over time
+
+**Rule 1: don't compare overlapping periods.** 2018–2022 and 2019–2023 share four of
+their five years. Compare **non-overlapping** periods, e.g. 2014–2018 vs. 2019–2023.
+
+**Rule 2: test whether the change is bigger than the noise.**
+
+Example:
+
+- 2014–2018: 45,000 ± 8,000
+- 2019–2023: 62,000 ± 11,000
+- Growth of 17,000. Is it real?
+
+Standard error of the difference:
+
+$$
+SE_{diff} = \sqrt{SE_1^2 + SE_2^2}, \qquad z = \frac{est_2 - est_1}{SE_{diff}}
+$$
+
+$$
+SE_{diff} = \sqrt{\left(\tfrac{8{,}000}{1.645}\right)^2 + \left(\tfrac{11{,}000}{1.645}\right)^2} \approx 8{,}268
+$$
+
+$$
+z = \frac{17{,}000}{8{,}268} \approx 2.06 > 1.645 \;\Rightarrow\; \text{significant at 90\%}
+$$
+
+90% confidence interval of the change:
+
+$$
+17{,}000 \pm 1.645 \times 8{,}268 = 17{,}000 \pm 13{,}601 \;\Rightarrow\; [3{,}399,\ 30{,}601]
+$$
+
+The interval doesn't include 0, so the growth is real. But the true change could be
+anywhere from about 3,400 to 30,600.
+
 ## Reflection
 
-
+<!-- CHANGE THIS: 3-4 sentences on what clicked this week -->
 
 ## Questions I Still Have
 
+<!-- CHANGE THIS -->

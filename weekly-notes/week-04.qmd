@@ -1,82 +1,109 @@
 ---
-title: "Week 4:how to process geospatial data"
-description: "table function and acs data"
+title: "Week 4: Processing Geospatial Data"
+description: "Joins, coordinate reference systems, and spatial operations with sf"
 date: 2026-09-18
 ---
 
 ## What We Did
 
-
+Joined tables by GEOID, brought geometry into R with `sf`, learned how coordinate
+reference systems and projections work, and practiced spatial predicates and operations
+such as buffers, intersections, and spatial joins.
 
 ## Key Concepts
 
+- **Join keys must match in type**: both GEOIDs need to be character, for example
+- **Geographic CRS** = degrees on a 3D ellipsoid; **projected CRS** = x/y on a flat plane
+  in feet or meters
+- Every projection distorts something: shape, area, distance, or direction
+- `st_set_crs()` **labels** data; `st_transform()` **converts** it
+- Distances and buffers use the **units of the layer's CRS**, so check with `st_crs()` first
 
+## Class Notes (09/18)
 
-## 0904 Notes
+### Joining tables
 
-Geoid    med_income_23                  Geoid   med_income_15
-100     82000                           100     61000
-200     31000                           200     27000
-300     45000                           400     39000
+| GEOID | med_income_23 |
+|---|---|
+| 100 | 82,000 |
+| 200 | 31,000 |
+| 300 | 45,000 |
 
-GEOID must be the same (types of variable, like both integer)
+| GEOID | med_income_15 |
+|---|---|
+| 100 | 61,000 |
+| 200 | 27,000 |
+| 400 | 39,000 |
+
+```r
 left_join(income_23, income_15, by = "GEOID")
+```
 
-Geoid   med_income_23     med_income_25   Geometery
-100     82000             61000           Ploygon (75.37, 37.12)
-200     31000             27000
-300     45000             NA
+| GEOID | med_income_23 | med_income_15 |
+|---|---|---|
+| 100 | 82,000 | 61,000 |
+| 200 | 31,000 | 27,000 |
+| 300 | 45,000 | NA |
 
-get_acs(, geometery = TRUE)
+- The GEOID columns must be the **same type** in both tables
+- `left_join` keeps every row of the left table; no match → `NA`
 
-GIS: shp, gdb, 
-spacial data: sf: simple functions
+### Spatial data in R
 
-coordinate reference systems (CRS)
-    Geographic                              
-    united degrees (angular)   
-    3d ellipsoid that try to simplify the earth surface + LOCATION
-    clark 1866 + meades ranch, KS -> North American Datum of 1927 (NAD 27)
-    lat:equator + 90
-    Long: 0-180 
-    NAD 83 (earth centered)
-    WGS 84 (GPS standard)
-    
-align your dataset
-when project the dataset: shapes, areas, distance, disrector can all be wrong
-cylindrical: the countries on the side (NOT EQUATOR) becomes bigger. equator: line of tangency, no distortion 
-transverse cylindrical 
-conic projection: good for northen countries (if from top)
-do not use a flat projection for US
-Planar, 
+- GIS formats: shapefile (`.shp`), geodatabase (`.gdb`), GeoJSON…
+- `sf` = **simple features**: a data frame with a `geometry` column
+- `get_acs(..., geometry = TRUE)` returns census data with polygons attached
 
+### Coordinate Reference Systems (CRS)
 
-Projected coordinate systems
-- and x-y plan
-- state plane
-- units: ft or meter
-- good for local mapping
+**Geographic CRS**: units are degrees (angular)
 
+- A 3D ellipsoid that approximates the Earth's surface, plus an anchor point (a datum)
+- Clarke 1866 ellipsoid + Meades Ranch, KS → **NAD 27** (North American Datum of 1927)
+- **NAD 83**: Earth-centered
+- **WGS 84**: the GPS standard
+- Latitude: 0 at the equator to ±90; longitude: 0 to ±180
 
-EPSG        NAME                      units
-2272        PA south State Plane      US feet or US meters
-UTM         60 zones, no negative numbers
-5070        alber equal area         meters
-4326        WGS 84                    degrees
-4269        NAD 83                    degrees
+**Projecting** the globe onto a flat surface distorts **shape, area, distance, or
+direction**. You can't preserve them all.
 
-How can we change the ordinance:
-- st_crs(data)
-tells you what projection the data is on, need to know the units
-- st_set_crs() -> 2272
-  adding the correct label, only when it is missing or wrong
-- st_transform ()
-  change coordinate system
-  
-st_buffer(station, 500)
-500 is in the units of the layer
+| Projection family | Where it's accurate | Notes |
+|---|---|---|
+| Cylindrical (e.g. Mercator) | along the equator (line of tangency) | areas away from the equator look too big |
+| Transverse cylindrical (e.g. UTM) | along a north–south line | good for narrow zones |
+| Conic (e.g. Albers) | mid-latitudes | good for wide east–west areas like the US |
+| Planar / azimuthal | around one point | good for polar regions |
 
+**Projected CRS**: an x–y plane, units in feet or meters, good for local mapping
+(e.g. State Plane, UTM).
 
+### Common EPSG codes
+
+| EPSG | Name | Units |
+|---|---|---|
+| 2272 | NAD83 / Pennsylvania South (State Plane) | US feet |
+| 326xx | WGS 84 / UTM: 60 zones, no negative coordinates (e.g. 32618 = zone 18N, Philadelphia) | meters |
+| 5070 | NAD83 / CONUS Albers Equal Area | meters |
+| 4326 | WGS 84 | degrees |
+| 4269 | NAD 83 | degrees |
+
+### Working with CRS in R
+
+```r
+st_crs(data)              # what CRS is this? what are its units?
+st_set_crs(data, 2272)    # add the correct LABEL, only when it is missing or wrong
+st_transform(data, 2272)  # actually CONVERT the coordinates to a new CRS
+```
+
+**Always align datasets** to the same CRS before combining them.
+
+```r
+st_buffer(stations, 500)  # 500 is in the layer's units (feet in EPSG 2272)
+```
+
+### Spatial predicates
+
+```
 ------|----|
  A    | B  |
       |    |
@@ -84,29 +111,38 @@ st_buffer(station, 500)
  |C | |    |
  |--| |    |
 ------|----|
-                  A,B     A,C     B,C
-st_intersect()    T       T      F
-St_touches()      T       F      F
-St_within()       F       T      F
+```
 
+A and B share an edge; C sits inside A.
 
-example: how many tract near (0.5 mile) from the station
-st_filter()  -> count of tracts that are completely within the buffer
-st_intersection()  -> shapes change, break the shape up whenever it runs the command. more shapes
-st_union() -> everything 
+| | A, B | A, C | B, C |
+|---|---|---|---|
+| `st_intersects()` | T | T | F |
+| `st_touches()` | T | F | F |
+| `st_within()` (C within A) | F | T | F |
 
-st_join(stations, tracts) -> assign the tract attribute to the station 
-st_distance() -> returns a matrix with the distance between all the stations and tracts
+### Spatial operations
 
-            1 2 3 4 5 tracts
-stations 1
-         2
-         3
-         4
-         5
+Example question: *how many tracts are within 0.5 mile of a station?*
+
+- `st_filter(tracts, buffer)`: keeps the tracts that meet the buffer (by default
+  `st_intersects`; use `.predicate = st_within` for completely-within)
+- `st_intersection()`: **cuts** shapes where they overlap, so you get more, smaller shapes
+- `st_union()`: dissolves everything into one shape
+- `st_join(stations, tracts)`: gives each station the attributes of the tract it falls in
+- `st_distance(stations, tracts)`: returns a **matrix** of distances between every
+  station and every tract
+
+| | tract 1 | tract 2 | tract 3 | … |
+|---|---|---|---|---|
+| station 1 | | | | |
+| station 2 | | | | |
+| … | | | | |
+
 ## Reflection
 
-
+<!-- CHANGE THIS: 3-4 sentences on what clicked this week -->
 
 ## Questions I Still Have
 
+<!-- CHANGE THIS -->

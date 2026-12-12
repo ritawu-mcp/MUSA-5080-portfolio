@@ -6,10 +6,10 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-09-18">
-<meta name="description" content="table function and acs data">
+<meta name="dcterms.date" content="2026-10-02">
+<meta name="description" content="Logged predictors, spatial features for points, and measuring clustered errors with Moran’s I">
 
-<title>Week 4:how to process geospatial data – Rita Wu - MUSA 5080 Portfolio</title>
+<title>Week 6: House Price Prediction &amp; Spatial Autocorrelation – Rita Wu - MUSA 5080 Portfolio</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -201,7 +201,20 @@ window.Quarto = {
   <ul>
   <li><a href="#what-we-did" id="toc-what-we-did" class="nav-link active" data-scroll-target="#what-we-did">What We Did</a></li>
   <li><a href="#key-concepts" id="toc-key-concepts" class="nav-link" data-scroll-target="#key-concepts">Key Concepts</a></li>
-  <li><a href="#notes" id="toc-notes" class="nav-link" data-scroll-target="#notes">0925 Notes</a></li>
+  <li><a href="#class-notes-1002" id="toc-class-notes-1002" class="nav-link" data-scroll-target="#class-notes-1002">Class Notes (10/02)</a>
+  <ul class="collapse">
+  <li><a href="#reading-a-logged-predictor" id="toc-reading-a-logged-predictor" class="nav-link" data-scroll-target="#reading-a-logged-predictor">Reading a logged predictor</a></li>
+  <li><a href="#the-fold-that-broke" id="toc-the-fold-that-broke" class="nav-link" data-scroll-target="#the-fold-that-broke">The fold that broke</a></li>
+  <li><a href="#same-tools-new-unit-and-shape" id="toc-same-tools-new-unit-and-shape" class="nav-link" data-scroll-target="#same-tools-new-unit-and-shape">Same tools, new unit and shape</a></li>
+  <li><a href="#not-every-sale-is-a-market-sale" id="toc-not-every-sale-is-a-market-sale" class="nav-link" data-scroll-target="#not-every-sale-is-a-market-sale">Not every sale is a market sale</a></li>
+  <li><a href="#building-spatial-features" id="toc-building-spatial-features" class="nav-link" data-scroll-target="#building-spatial-features">Building spatial features</a></li>
+  <li><a href="#putting-a-number-on-the-residuals-the-spatial-lag" id="toc-putting-a-number-on-the-residuals-the-spatial-lag" class="nav-link" data-scroll-target="#putting-a-number-on-the-residuals-the-spatial-lag">Putting a number on the residuals: the spatial lag</a></li>
+  <li><a href="#global-morans-i" id="toc-global-morans-i" class="nav-link" data-scroll-target="#global-morans-i">Global Moran’s I</a></li>
+  <li><a href="#worked-example" id="toc-worked-example" class="nav-link" data-scroll-target="#worked-example">Worked example</a></li>
+  <li><a href="#is-it-significant-a-permutation-test" id="toc-is-it-significant-a-permutation-test" class="nav-link" data-scroll-target="#is-it-significant-a-permutation-test">Is it significant? A permutation test</a></li>
+  <li><a href="#spatial-lag-model" id="toc-spatial-lag-model" class="nav-link" data-scroll-target="#spatial-lag-model">Spatial lag model</a></li>
+  </ul></li>
+  <li><a href="#reflection" id="toc-reflection" class="nav-link" data-scroll-target="#reflection">Reflection</a></li>
   <li><a href="#questions-i-still-have" id="toc-questions-i-still-have" class="nav-link" data-scroll-target="#questions-i-still-have">Questions I Still Have</a></li>
   </ul>
 </nav>
@@ -211,12 +224,12 @@ window.Quarto = {
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<div class="quarto-title-block"><div><h1 class="title">Week 4:how to process geospatial data</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
+<div class="quarto-title-block"><div><h1 class="title">Week 6: House Price Prediction &amp; Spatial Autocorrelation</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
 </div>
 
 <div>
   <div class="description">
-    table function and acs data
+    Logged predictors, spatial features for points, and measuring clustered errors with Moran’s I
   </div>
 </div>
 
@@ -227,7 +240,7 @@ window.Quarto = {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">September 18, 2026</p>
+      <p class="date">October 2, 2026</p>
     </div>
   </div>
   
@@ -241,35 +254,227 @@ window.Quarto = {
 
 <section id="what-we-did" class="level2">
 <h2 class="anchored" data-anchor-id="what-we-did">What We Did</h2>
+<p>Moved from census tracts to individual house sales. We interpreted logged predictors, saw why a cross-validation fold can break, built spatial features (buffer counts and k-nearest-neighbor distances), and put a number on whether model errors cluster in space using the spatial lag and global Moran’s I.</p>
 </section>
 <section id="key-concepts" class="level2">
 <h2 class="anchored" data-anchor-id="key-concepts">Key Concepts</h2>
-</section>
-<section id="notes" class="level2">
-<h2 class="anchored" data-anchor-id="notes">0925 Notes</h2>
-<p>reading a logged perdictor rent = b0 + 210 log(income) b reading: an 1% increarse in income goes about 210/100= $2.1 more rent y reading: it lets the mdodel bend, so it doesn’t over predict rent in the richest tracts the rule: log x. keep y in dollars: b/100 = change in Y for a 1% change in X</p>
-<p>the fold that broke - one small district had all of its tracts in the test fold - so the model was trained without ever seeing that level, and it cannot predict it - fix: merge small groups before cross-validation the same problem comes back with neighborhoods: about 150 of them, and some have only a handful of sales</p>
-<p>same tools: new unit &amp; shape previous assignments house price predictions unit census tract (polygon) single sale (point) n ~400 ~20,000 count crime in the tract crimes within 660 ft of the house nearest distance to nearest station mean distance to the 5 nearest place distance to city hall same</p>
-<p>Not everysale is a sale - $1 transfer between family members, sheriff sales, and LLC shffles are record. decide what counts as a market sale is a modeling decison. - filter(sale_price &lt;= 10,000, total_livable_area &gt;0, !st_is_empty(.))</p>
 <ul>
-<li>sales &lt;- sales %&gt;% mutate( violent_660ft = length(st_intersection(st_buffer(.,660),violent)), violent_knn5 = sapply(st_nn(., violent, k=5, returnDist = TRUE, progress = FALSE)$dist, mean) ) count is 0 for al lot of house, while KNN is neer 0.</li>
+<li><strong>Log X, keep Y in dollars</strong>: β / 100 = change in Y for a 1% change in X</li>
+<li><strong>Merge small categories</strong> before cross-validation, or a fold can contain a level the model never saw</li>
+<li>Deciding <strong>what counts as a market sale</strong> is a modeling decision</li>
+<li><strong>Spatial lag</strong> = the average of my neighbors’ values</li>
+<li><strong>Moran’s I</strong> measures whether nearby values (here, residuals) are similar</li>
 </ul>
-<p>today: we put a number on the error / residual. The spatial lag: my neighbors’ average: - coord &lt;_st_coordinates(sales) - w_knn &lt;- nb2listw(knn2nb(knearneigh(coords, k=5)), style = “W”) sale￥resid_lag &lt;- lag.listw(w_knn, sales$resid)</p>
-<p>Me v. my neighborhoods ggplot(slaes, aes(resid, resid_lag)) it can have a trend - the relationship between my house’s residual and 5 neighbors residual</p>
-<p>equation: EEWij (Xi-Xmean)(Xj - Xmean)/Ei(xi-Xmean)^2</p>
+</section>
+<section id="class-notes-1002" class="level2">
+<h2 class="anchored" data-anchor-id="class-notes-1002">Class Notes (10/02)</h2>
+<section id="reading-a-logged-predictor" class="level3">
+<h3 class="anchored" data-anchor-id="reading-a-logged-predictor">Reading a logged predictor</h3>
 <p><span class="math display">\[
-\hat{\beta}_1 =
-\frac{\sum_{i=1}^{n}(X_i-\bar X)(Y_i-\bar Y)}
-{\sum_{i=1}^{n}(X_i-\bar X)^2}
+\text{rent} = \beta_0 + 210 \cdot \log(\text{income})
 \]</span></p>
-<p>example: A 100, B 80, C 20, D -50, E -70 If Xmean = 16, A<em>B (100-16)(80-16) = 5376 B</em>C (80-16)(20-16)= 256 C<em>D (20-16)(-50-16) = -264 D</em>E (-50-16)(-70-16) = 5676 sum = 11,044 *2 = 22088 sum2 = (84+64+4-66-88)^2 = 22,920</p>
-<p>I n/EiEj<em>Wij = 5/8</em> 22,088/22,920 = 0.6</p>
-<p>mc &lt;- moran.mc(sales<span class="math inline">\(resud, w_knn, nsim = 499)
-mc\)</span>statistic moran.mc shuffles the residuals across 499 times.</p>
-<p>spatial lag model - not good for prediction ## Reflection</p>
+<ul>
+<li><strong>β reading</strong>: a 1% increase in income → about 210 / 100 = <strong>$2.10 more rent</strong></li>
+<li><strong>Why log?</strong> It lets the line bend, so the model doesn’t over-predict rent in the richest tracts</li>
+<li><strong>The rule</strong>: log X, keep Y in dollars → <strong>β / 100 = change in Y for a 1% change in X</strong></li>
+</ul>
+</section>
+<section id="the-fold-that-broke" class="level3">
+<h3 class="anchored" data-anchor-id="the-fold-that-broke">The fold that broke</h3>
+<ul>
+<li>One small district had <strong>all</strong> of its tracts in the test fold</li>
+<li>The model was trained without ever seeing that level, so it couldn’t predict it</li>
+<li><strong>Fix:</strong> merge small groups before cross-validation</li>
+<li>The same problem comes back with neighborhoods: about 150 of them, and some have only a handful of sales</li>
+</ul>
+</section>
+<section id="same-tools-new-unit-and-shape" class="level3">
+<h3 class="anchored" data-anchor-id="same-tools-new-unit-and-shape">Same tools, new unit and shape</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Previous assignments</th>
+<th>House price prediction</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Unit</td>
+<td>census tract (polygon)</td>
+<td>single sale (point)</td>
+</tr>
+<tr class="even">
+<td>n</td>
+<td>~400</td>
+<td>~20,000</td>
+</tr>
+<tr class="odd">
+<td>Count feature</td>
+<td>crimes in the tract</td>
+<td>crimes within 660 ft of the house</td>
+</tr>
+<tr class="even">
+<td>Nearest feature</td>
+<td>distance to nearest station</td>
+<td>mean distance to the 5 nearest</td>
+</tr>
+<tr class="odd">
+<td>Place feature</td>
+<td>distance to City Hall</td>
+<td>same</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="not-every-sale-is-a-market-sale" class="level3">
+<h3 class="anchored" data-anchor-id="not-every-sale-is-a-market-sale">Not every sale is a market sale</h3>
+<p>$1 transfers between family members, sheriff sales, and LLC shuffles are all recorded as sales. Deciding what counts as a market sale is a modeling decision.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>sales <span class="ot">&lt;-</span> sales <span class="sc">%&gt;%</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(sale_price <span class="sc">&gt;</span> <span class="dv">10000</span>,</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>         total_livable_area <span class="sc">&gt;</span> <span class="dv">0</span>,</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>         <span class="sc">!</span><span class="fu">st_is_empty</span>(geometry))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="building-spatial-features" class="level3">
+<h3 class="anchored" data-anchor-id="building-spatial-features">Building spatial features</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>sales <span class="ot">&lt;-</span> sales <span class="sc">%&gt;%</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="co"># number of violent crimes within 660 ft</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">violent_660ft =</span> <span class="fu">lengths</span>(<span class="fu">st_intersects</span>(<span class="fu">st_buffer</span>(., <span class="dv">660</span>), violent)),</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="co"># mean distance to the 5 nearest violent crimes</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">violent_knn5  =</span> <span class="fu">sapply</span>(</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>      <span class="fu">st_nn</span>(., violent, <span class="at">k =</span> <span class="dv">5</span>, <span class="at">returnDist =</span> <span class="cn">TRUE</span>, <span class="at">progress =</span> <span class="cn">FALSE</span>)<span class="sc">$</span>dist,</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>      mean</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The buffer count is <strong>0 for a lot of houses</strong>, while the k-NN distance is never 0 and varies smoothly, so it carries information everywhere.</p>
+</section>
+<section id="putting-a-number-on-the-residuals-the-spatial-lag" class="level3">
+<h3 class="anchored" data-anchor-id="putting-a-number-on-the-residuals-the-spatial-lag">Putting a number on the residuals: the spatial lag</h3>
+<p><strong>Spatial lag</strong> = my neighbors’ average value.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(spdep)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>coords <span class="ot">&lt;-</span> <span class="fu">st_coordinates</span>(sales)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>w_knn  <span class="ot">&lt;-</span> <span class="fu">nb2listw</span>(<span class="fu">knn2nb</span>(<span class="fu">knearneigh</span>(coords, <span class="at">k =</span> <span class="dv">5</span>)), <span class="at">style =</span> <span class="st">"W"</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>sales<span class="sc">$</span>resid_lag <span class="ot">&lt;-</span> <span class="fu">lag.listw</span>(w_knn, sales<span class="sc">$</span>resid)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>Me vs.&nbsp;my neighbors</strong>: plot each house’s residual against the average residual of its 5 nearest neighbors. If there’s a trend, errors cluster in space.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(sales, <span class="fu">aes</span>(<span class="at">x =</span> resid, <span class="at">y =</span> resid_lag)) <span class="sc">+</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="global-morans-i" class="level3">
+<h3 class="anchored" data-anchor-id="global-morans-i">Global Moran’s I</h3>
+<p><span class="math display">\[
+I = \frac{n}{\sum_i \sum_j w_{ij}} \cdot
+\frac{\sum_i \sum_j w_{ij}(x_i - \bar x)(x_j - \bar x)}{\sum_i (x_i - \bar x)^2}
+\]</span></p>
+<p>It has the same structure as the OLS slope:</p>
+<p><span class="math display">\[
+\hat{\beta}_1 = \frac{\sum_{i=1}^{n}(X_i-\bar X)(Y_i-\bar Y)}{\sum_{i=1}^{n}(X_i-\bar X)^2}
+\]</span></p>
+<p>With row-standardized weights, Moran’s I is the <strong>slope of the “me vs.&nbsp;my neighbors” scatterplot</strong>.</p>
+</section>
+<section id="worked-example" class="level3">
+<h3 class="anchored" data-anchor-id="worked-example">Worked example</h3>
+<p>Five houses in a row, A – B – C – D – E. Each house’s neighbors are the houses next to it.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>House</th>
+<th>x</th>
+<th>x − x̄ (x̄ = 16)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>A</td>
+<td>100</td>
+<td>84</td>
+</tr>
+<tr class="even">
+<td>B</td>
+<td>80</td>
+<td>64</td>
+</tr>
+<tr class="odd">
+<td>C</td>
+<td>20</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td>D</td>
+<td>−50</td>
+<td>−66</td>
+</tr>
+<tr class="odd">
+<td>E</td>
+<td>−70</td>
+<td>−86</td>
+</tr>
+</tbody>
+</table>
+<p>Cross-products for each neighbor pair:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Pair</th>
+<th>Product</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>A·B</td>
+<td>84 × 64 = 5,376</td>
+</tr>
+<tr class="even">
+<td>B·C</td>
+<td>64 × 4 = 256</td>
+</tr>
+<tr class="odd">
+<td>C·D</td>
+<td>4 × (−66) = −264</td>
+</tr>
+<tr class="even">
+<td>D·E</td>
+<td>(−66) × (−86) = 5,676</td>
+</tr>
+<tr class="odd">
+<td><strong>Sum</strong></td>
+<td><strong>11,044</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Each pair counts twice (A→B and B→A): numerator = 11,044 × 2 = <strong>22,088</strong></p>
+<p>Denominator: Σ(x − x̄)² = 84² + 64² + 4² + 66² + 86² = 7,056 + 4,096 + 16 + 4,356 + 7,396 = <strong>22,920</strong></p>
+<p>Number of neighbor links: Σw = 8</p>
+<p><span class="math display">\[
+I = \frac{5}{8} \times \frac{22{,}088}{22{,}920} \approx 0.60
+\]</span></p>
+<p>This is strongly positive: similar values sit next to each other.</p>
+</section>
+<section id="is-it-significant-a-permutation-test" class="level3">
+<h3 class="anchored" data-anchor-id="is-it-significant-a-permutation-test">Is it significant? A permutation test</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>mc <span class="ot">&lt;-</span> <span class="fu">moran.mc</span>(sales<span class="sc">$</span>resid, w_knn, <span class="at">nsim =</span> <span class="dv">499</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>mc<span class="sc">$</span>statistic</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>moran.mc()</code> shuffles the residuals across locations 499 times and computes I each time. If the real I is bigger than almost all of the shuffled ones, the clustering is not by chance.</p>
+</section>
+<section id="spatial-lag-model" class="level3">
+<h3 class="anchored" data-anchor-id="spatial-lag-model">Spatial lag model</h3>
+<p>A spatial lag model puts neighbors’ Y on the right-hand side. It’s <strong>not good for prediction</strong>, because for a new sale we don’t know the neighbors’ outcomes.</p>
+</section>
+</section>
+<section id="reflection" class="level2">
+<h2 class="anchored" data-anchor-id="reflection">Reflection</h2>
+<!-- CHANGE THIS: 3-4 sentences on what clicked this week -->
 </section>
 <section id="questions-i-still-have" class="level2">
 <h2 class="anchored" data-anchor-id="questions-i-still-have">Questions I Still Have</h2>
+<!-- CHANGE THIS -->
 
 
 <!-- -->
@@ -728,93 +933,184 @@ mc\)</span>statistic moran.mc shuffles the residuals across 499 times.</p>
     }
   });
   </script><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Week 4:how to process geospatial data"</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="an">description:</span><span class="co"> "table function and acs data"</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="an">date:</span><span class="co"> 2026-09-18</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="fu">## What We Did</span></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="fu">## Key Concepts</span></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="fu">## 0925 Notes</span></span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>reading a logged perdictor</span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a> rent = b0 + 210 log(income)</span>
-<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a> b reading: an 1% increarse in income goes about 210/100= $2.1 more rent</span>
-<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a> y reading: it lets the mdodel bend, so it doesn't over predict rent in the richest tracts</span>
-<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a> the rule: log x. keep y in dollars: b/100 = change in Y for a 1% change in X</span>
-<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a> </span>
-<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>the fold that broke</span>
-<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>one small district had all of its tracts in the test fold</span>
-<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>so the model was trained without ever seeing that level, and it cannot predict it</span>
-<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>fix: merge small groups before cross-validation</span>
-<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>the same problem comes back with neighborhoods: about 150 of them, and some have only a handful of sales</span>
-<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>same tools: new unit &amp; shape</span>
-<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>              previous assignments            house price predictions</span>
-<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>unit          census tract (polygon)          single sale (point)</span>
-<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>n             ~400                            ~20,000</span>
-<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>count         crime in the tract              crimes within 660 ft of the house</span>
-<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>nearest       distance to nearest station     mean distance to the 5 nearest</span>
-<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>place         distance to city hall           same</span>
-<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>Not everysale is a sale</span>
-<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>$1 transfer between family members, sheriff sales, and LLC shffles are record. decide what counts as a market sale is a modeling decison.</span>
-<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a><span class="ss">  - </span>filter(sale_price &lt;= 10,000, total_livable_area &gt;0, !st_is_empty(.))</span>
-<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>  </span>
-<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>sales &lt;- sales %&gt;% </span>
-<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>    mutate(</span>
-<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a>      violent_660ft = length(st_intersection(st_buffer(.,660),violent)),</span>
-<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>      violent_knn5 = sapply(st_nn(., violent, k=5, returnDist = TRUE, progress = FALSE)$dist, mean)</span>
-<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a>count is 0 for al lot of house, while KNN is neer 0.</span>
-<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>today: we put a number on the error / residual.</span>
-<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a>The spatial lag: my neighbors' average:</span>
-<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>coord &lt;_st_coordinates(sales)</span>
-<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>w_knn &lt;- nb2listw(knn2nb(knearneigh(coords, k=5)), style = "W")</span>
-<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a>sale￥resid_lag &lt;- lag.listw(w_knn, sales$resid)</span>
-<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a>Me v. my neighborhoods</span>
-<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a>ggplot(slaes, aes(resid, resid_lag))</span>
-<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a>it can have a trend - the relationship between my house's residual and 5 neighbors residual </span>
-<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a>equation: EEWij (Xi-Xmean)(Xj - Xmean)/Ei(xi-Xmean)^2</span>
-<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb1-61"><a href="#cb1-61" aria-hidden="true" tabindex="-1"></a>\hat{\beta}_1 =</span>
-<span id="cb1-62"><a href="#cb1-62" aria-hidden="true" tabindex="-1"></a>\frac{\sum_{i=1}^{n}(X_i-\bar X)(Y_i-\bar Y)}</span>
-<span id="cb1-63"><a href="#cb1-63" aria-hidden="true" tabindex="-1"></a>{\sum_{i=1}^{n}(X_i-\bar X)^2}</span>
-<span id="cb1-64"><a href="#cb1-64" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb1-65"><a href="#cb1-65" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-66"><a href="#cb1-66" aria-hidden="true" tabindex="-1"></a>example: A 100, B 80, C 20, D -50, E -70</span>
-<span id="cb1-67"><a href="#cb1-67" aria-hidden="true" tabindex="-1"></a>If Xmean = 16,</span>
-<span id="cb1-68"><a href="#cb1-68" aria-hidden="true" tabindex="-1"></a>A*B (100-16)(80-16) = 5376</span>
-<span id="cb1-69"><a href="#cb1-69" aria-hidden="true" tabindex="-1"></a>B*C (80-16)(20-16)= 256</span>
-<span id="cb1-70"><a href="#cb1-70" aria-hidden="true" tabindex="-1"></a>C*D (20-16)(-50-16) = -264</span>
-<span id="cb1-71"><a href="#cb1-71" aria-hidden="true" tabindex="-1"></a>D*E (-50-16)(-70-16) = 5676</span>
-<span id="cb1-72"><a href="#cb1-72" aria-hidden="true" tabindex="-1"></a>sum = 11,044 *2 = 22088</span>
-<span id="cb1-73"><a href="#cb1-73" aria-hidden="true" tabindex="-1"></a>sum2 = (84+64+4-66-88)^2 = 22,920</span>
-<span id="cb1-74"><a href="#cb1-74" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-75"><a href="#cb1-75" aria-hidden="true" tabindex="-1"></a>I n/EiEj*Wij = 5/8* 22,088/22,920 = 0.6</span>
-<span id="cb1-76"><a href="#cb1-76" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-77"><a href="#cb1-77" aria-hidden="true" tabindex="-1"></a>mc &lt;- moran.mc(sales$resud, w_knn, nsim = 499)</span>
-<span id="cb1-78"><a href="#cb1-78" aria-hidden="true" tabindex="-1"></a>mc$statistic</span>
-<span id="cb1-79"><a href="#cb1-79" aria-hidden="true" tabindex="-1"></a>moran.mc shuffles the residuals across 499 times. </span>
-<span id="cb1-80"><a href="#cb1-80" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-81"><a href="#cb1-81" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-82"><a href="#cb1-82" aria-hidden="true" tabindex="-1"></a>spatial lag model - not good for prediction</span>
-<span id="cb1-83"><a href="#cb1-83" aria-hidden="true" tabindex="-1"></a><span class="fu">## Reflection</span></span>
-<span id="cb1-84"><a href="#cb1-84" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-85"><a href="#cb1-85" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-86"><a href="#cb1-86" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-87"><a href="#cb1-87" aria-hidden="true" tabindex="-1"></a><span class="fu">## Questions I Still Have</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Week 6: House Price Prediction &amp; Spatial Autocorrelation"</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="an">description:</span><span class="co"> "Logged predictors, spatial features for points, and measuring clustered errors with Moran's I"</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="an">date:</span><span class="co"> 2026-10-02</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="fu">## What We Did</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>Moved from census tracts to individual house sales. We interpreted logged predictors,</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>saw why a cross-validation fold can break, built spatial features (buffer counts and</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>k-nearest-neighbor distances), and put a number on whether model errors cluster in space</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>using the spatial lag and global Moran's I.</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a><span class="fu">## Key Concepts</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Log X, keep Y in dollars**: β / 100 = change in Y for a 1% change in X</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Merge small categories** before cross-validation, or a fold can contain a level the</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>  model never saw</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Deciding **what counts as a market sale** is a modeling decision</span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Spatial lag** = the average of my neighbors' values</span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Moran's I** measures whether nearby values (here, residuals) are similar</span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a><span class="fu">## Class Notes (10/02)</span></span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a><span class="fu">### Reading a logged predictor</span></span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>\text{rent} = \beta_0 + 210 \cdot \log(\text{income})</span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**β reading**: a 1% increase in income → about 210 / 100 = **$2.10 more rent**</span>
+<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Why log?** It lets the line bend, so the model doesn't over-predict rent in the</span>
+<span id="cb6-33"><a href="#cb6-33" aria-hidden="true" tabindex="-1"></a>  richest tracts</span>
+<span id="cb6-34"><a href="#cb6-34" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**The rule**: log X, keep Y in dollars → **β / 100 = change in Y for a 1% change in X**</span>
+<span id="cb6-35"><a href="#cb6-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-36"><a href="#cb6-36" aria-hidden="true" tabindex="-1"></a><span class="fu">### The fold that broke</span></span>
+<span id="cb6-37"><a href="#cb6-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-38"><a href="#cb6-38" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>One small district had **all** of its tracts in the test fold</span>
+<span id="cb6-39"><a href="#cb6-39" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The model was trained without ever seeing that level, so it couldn't predict it</span>
+<span id="cb6-40"><a href="#cb6-40" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Fix:** merge small groups before cross-validation</span>
+<span id="cb6-41"><a href="#cb6-41" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The same problem comes back with neighborhoods: about 150 of them, and some have only</span>
+<span id="cb6-42"><a href="#cb6-42" aria-hidden="true" tabindex="-1"></a>  a handful of sales</span>
+<span id="cb6-43"><a href="#cb6-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-44"><a href="#cb6-44" aria-hidden="true" tabindex="-1"></a><span class="fu">### Same tools, new unit and shape</span></span>
+<span id="cb6-45"><a href="#cb6-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-46"><a href="#cb6-46" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="pp">|</span> Previous assignments <span class="pp">|</span> House price prediction <span class="pp">|</span></span>
+<span id="cb6-47"><a href="#cb6-47" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
+<span id="cb6-48"><a href="#cb6-48" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Unit <span class="pp">|</span> census tract (polygon) <span class="pp">|</span> single sale (point) <span class="pp">|</span></span>
+<span id="cb6-49"><a href="#cb6-49" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> n <span class="pp">|</span> ~400 <span class="pp">|</span> ~20,000 <span class="pp">|</span></span>
+<span id="cb6-50"><a href="#cb6-50" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Count feature <span class="pp">|</span> crimes in the tract <span class="pp">|</span> crimes within 660 ft of the house <span class="pp">|</span></span>
+<span id="cb6-51"><a href="#cb6-51" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Nearest feature <span class="pp">|</span> distance to nearest station <span class="pp">|</span> mean distance to the 5 nearest <span class="pp">|</span></span>
+<span id="cb6-52"><a href="#cb6-52" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Place feature <span class="pp">|</span> distance to City Hall <span class="pp">|</span> same <span class="pp">|</span></span>
+<span id="cb6-53"><a href="#cb6-53" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-54"><a href="#cb6-54" aria-hidden="true" tabindex="-1"></a><span class="fu">### Not every sale is a market sale</span></span>
+<span id="cb6-55"><a href="#cb6-55" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-56"><a href="#cb6-56" aria-hidden="true" tabindex="-1"></a>$1 transfers between family members, sheriff sales, and LLC shuffles are all recorded as</span>
+<span id="cb6-57"><a href="#cb6-57" aria-hidden="true" tabindex="-1"></a>sales. Deciding what counts as a market sale is a modeling decision.</span>
+<span id="cb6-58"><a href="#cb6-58" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-59"><a href="#cb6-59" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb6-60"><a href="#cb6-60" aria-hidden="true" tabindex="-1"></a>sales <span class="ot">&lt;-</span> sales <span class="sc">%&gt;%</span></span>
+<span id="cb6-61"><a href="#cb6-61" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(sale_price <span class="sc">&gt;</span> <span class="dv">10000</span>,</span>
+<span id="cb6-62"><a href="#cb6-62" aria-hidden="true" tabindex="-1"></a>         total_livable_area <span class="sc">&gt;</span> <span class="dv">0</span>,</span>
+<span id="cb6-63"><a href="#cb6-63" aria-hidden="true" tabindex="-1"></a>         <span class="sc">!</span><span class="fu">st_is_empty</span>(geometry))</span>
+<span id="cb6-64"><a href="#cb6-64" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb6-65"><a href="#cb6-65" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-66"><a href="#cb6-66" aria-hidden="true" tabindex="-1"></a><span class="fu">### Building spatial features</span></span>
+<span id="cb6-67"><a href="#cb6-67" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-68"><a href="#cb6-68" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb6-69"><a href="#cb6-69" aria-hidden="true" tabindex="-1"></a>sales <span class="ot">&lt;-</span> sales <span class="sc">%&gt;%</span></span>
+<span id="cb6-70"><a href="#cb6-70" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb6-71"><a href="#cb6-71" aria-hidden="true" tabindex="-1"></a>    <span class="co"># number of violent crimes within 660 ft</span></span>
+<span id="cb6-72"><a href="#cb6-72" aria-hidden="true" tabindex="-1"></a>    <span class="at">violent_660ft =</span> <span class="fu">lengths</span>(<span class="fu">st_intersects</span>(<span class="fu">st_buffer</span>(., <span class="dv">660</span>), violent)),</span>
+<span id="cb6-73"><a href="#cb6-73" aria-hidden="true" tabindex="-1"></a>    <span class="co"># mean distance to the 5 nearest violent crimes</span></span>
+<span id="cb6-74"><a href="#cb6-74" aria-hidden="true" tabindex="-1"></a>    <span class="at">violent_knn5  =</span> <span class="fu">sapply</span>(</span>
+<span id="cb6-75"><a href="#cb6-75" aria-hidden="true" tabindex="-1"></a>      <span class="fu">st_nn</span>(., violent, <span class="at">k =</span> <span class="dv">5</span>, <span class="at">returnDist =</span> <span class="cn">TRUE</span>, <span class="at">progress =</span> <span class="cn">FALSE</span>)<span class="sc">$</span>dist,</span>
+<span id="cb6-76"><a href="#cb6-76" aria-hidden="true" tabindex="-1"></a>      mean</span>
+<span id="cb6-77"><a href="#cb6-77" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb6-78"><a href="#cb6-78" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb6-79"><a href="#cb6-79" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb6-80"><a href="#cb6-80" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-81"><a href="#cb6-81" aria-hidden="true" tabindex="-1"></a>The buffer count is **0 for a lot of houses**, while the k-NN distance is never 0 and</span>
+<span id="cb6-82"><a href="#cb6-82" aria-hidden="true" tabindex="-1"></a>varies smoothly, so it carries information everywhere.</span>
+<span id="cb6-83"><a href="#cb6-83" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-84"><a href="#cb6-84" aria-hidden="true" tabindex="-1"></a><span class="fu">### Putting a number on the residuals: the spatial lag</span></span>
+<span id="cb6-85"><a href="#cb6-85" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-86"><a href="#cb6-86" aria-hidden="true" tabindex="-1"></a>**Spatial lag** = my neighbors' average value.</span>
+<span id="cb6-87"><a href="#cb6-87" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-88"><a href="#cb6-88" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb6-89"><a href="#cb6-89" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(spdep)</span>
+<span id="cb6-90"><a href="#cb6-90" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-91"><a href="#cb6-91" aria-hidden="true" tabindex="-1"></a>coords <span class="ot">&lt;-</span> <span class="fu">st_coordinates</span>(sales)</span>
+<span id="cb6-92"><a href="#cb6-92" aria-hidden="true" tabindex="-1"></a>w_knn  <span class="ot">&lt;-</span> <span class="fu">nb2listw</span>(<span class="fu">knn2nb</span>(<span class="fu">knearneigh</span>(coords, <span class="at">k =</span> <span class="dv">5</span>)), <span class="at">style =</span> <span class="st">"W"</span>)</span>
+<span id="cb6-93"><a href="#cb6-93" aria-hidden="true" tabindex="-1"></a>sales<span class="sc">$</span>resid_lag <span class="ot">&lt;-</span> <span class="fu">lag.listw</span>(w_knn, sales<span class="sc">$</span>resid)</span>
+<span id="cb6-94"><a href="#cb6-94" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb6-95"><a href="#cb6-95" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-96"><a href="#cb6-96" aria-hidden="true" tabindex="-1"></a>**Me vs. my neighbors**: plot each house's residual against the average residual of its</span>
+<span id="cb6-97"><a href="#cb6-97" aria-hidden="true" tabindex="-1"></a>5 nearest neighbors. If there's a trend, errors cluster in space.</span>
+<span id="cb6-98"><a href="#cb6-98" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-99"><a href="#cb6-99" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb6-100"><a href="#cb6-100" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(sales, <span class="fu">aes</span>(<span class="at">x =</span> resid, <span class="at">y =</span> resid_lag)) <span class="sc">+</span></span>
+<span id="cb6-101"><a href="#cb6-101" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb6-102"><a href="#cb6-102" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>)</span>
+<span id="cb6-103"><a href="#cb6-103" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb6-104"><a href="#cb6-104" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-105"><a href="#cb6-105" aria-hidden="true" tabindex="-1"></a><span class="fu">### Global Moran's I</span></span>
+<span id="cb6-106"><a href="#cb6-106" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-107"><a href="#cb6-107" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb6-108"><a href="#cb6-108" aria-hidden="true" tabindex="-1"></a>I = \frac{n}{\sum_i \sum_j w_{ij}} \cdot</span>
+<span id="cb6-109"><a href="#cb6-109" aria-hidden="true" tabindex="-1"></a>\frac{\sum_i \sum_j w_{ij}(x_i - \bar x)(x_j - \bar x)}{\sum_i (x_i - \bar x)^2}</span>
+<span id="cb6-110"><a href="#cb6-110" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb6-111"><a href="#cb6-111" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-112"><a href="#cb6-112" aria-hidden="true" tabindex="-1"></a>It has the same structure as the OLS slope:</span>
+<span id="cb6-113"><a href="#cb6-113" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-114"><a href="#cb6-114" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb6-115"><a href="#cb6-115" aria-hidden="true" tabindex="-1"></a>\hat{\beta}_1 = \frac{\sum_{i=1}^{n}(X_i-\bar X)(Y_i-\bar Y)}{\sum_{i=1}^{n}(X_i-\bar X)^2}</span>
+<span id="cb6-116"><a href="#cb6-116" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb6-117"><a href="#cb6-117" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-118"><a href="#cb6-118" aria-hidden="true" tabindex="-1"></a>With row-standardized weights, Moran's I is the **slope of the "me vs. my neighbors"</span>
+<span id="cb6-119"><a href="#cb6-119" aria-hidden="true" tabindex="-1"></a>scatterplot**.</span>
+<span id="cb6-120"><a href="#cb6-120" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-121"><a href="#cb6-121" aria-hidden="true" tabindex="-1"></a><span class="fu">### Worked example</span></span>
+<span id="cb6-122"><a href="#cb6-122" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-123"><a href="#cb6-123" aria-hidden="true" tabindex="-1"></a>Five houses in a row, A – B – C – D – E. Each house's neighbors are the houses next to it.</span>
+<span id="cb6-124"><a href="#cb6-124" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-125"><a href="#cb6-125" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> House <span class="pp">|</span> x <span class="pp">|</span> x − x̄ (x̄ = 16) <span class="pp">|</span></span>
+<span id="cb6-126"><a href="#cb6-126" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
+<span id="cb6-127"><a href="#cb6-127" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> A <span class="pp">|</span> 100 <span class="pp">|</span> 84 <span class="pp">|</span></span>
+<span id="cb6-128"><a href="#cb6-128" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> B <span class="pp">|</span> 80 <span class="pp">|</span> 64 <span class="pp">|</span></span>
+<span id="cb6-129"><a href="#cb6-129" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> C <span class="pp">|</span> 20 <span class="pp">|</span> 4 <span class="pp">|</span></span>
+<span id="cb6-130"><a href="#cb6-130" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D <span class="pp">|</span> −50 <span class="pp">|</span> −66 <span class="pp">|</span></span>
+<span id="cb6-131"><a href="#cb6-131" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> E <span class="pp">|</span> −70 <span class="pp">|</span> −86 <span class="pp">|</span></span>
+<span id="cb6-132"><a href="#cb6-132" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-133"><a href="#cb6-133" aria-hidden="true" tabindex="-1"></a>Cross-products for each neighbor pair:</span>
+<span id="cb6-134"><a href="#cb6-134" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-135"><a href="#cb6-135" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Pair <span class="pp">|</span> Product <span class="pp">|</span></span>
+<span id="cb6-136"><a href="#cb6-136" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
+<span id="cb6-137"><a href="#cb6-137" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> A·B <span class="pp">|</span> 84 × 64 = 5,376 <span class="pp">|</span></span>
+<span id="cb6-138"><a href="#cb6-138" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> B·C <span class="pp">|</span> 64 × 4 = 256 <span class="pp">|</span></span>
+<span id="cb6-139"><a href="#cb6-139" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> C·D <span class="pp">|</span> 4 × (−66) = −264 <span class="pp">|</span></span>
+<span id="cb6-140"><a href="#cb6-140" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> D·E <span class="pp">|</span> (−66) × (−86) = 5,676 <span class="pp">|</span></span>
+<span id="cb6-141"><a href="#cb6-141" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Sum** | **11,044** <span class="pp">|</span></span>
+<span id="cb6-142"><a href="#cb6-142" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-143"><a href="#cb6-143" aria-hidden="true" tabindex="-1"></a>Each pair counts twice (A→B and B→A): numerator = 11,044 × 2 = **22,088**</span>
+<span id="cb6-144"><a href="#cb6-144" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-145"><a href="#cb6-145" aria-hidden="true" tabindex="-1"></a>Denominator: Σ(x − x̄)² = 84² + 64² + 4² + 66² + 86² = 7,056 + 4,096 + 16 + 4,356 + 7,396</span>
+<span id="cb6-146"><a href="#cb6-146" aria-hidden="true" tabindex="-1"></a>= **22,920**</span>
+<span id="cb6-147"><a href="#cb6-147" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-148"><a href="#cb6-148" aria-hidden="true" tabindex="-1"></a>Number of neighbor links: Σw = 8</span>
+<span id="cb6-149"><a href="#cb6-149" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-150"><a href="#cb6-150" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb6-151"><a href="#cb6-151" aria-hidden="true" tabindex="-1"></a>I = \frac{5}{8} \times \frac{22{,}088}{22{,}920} \approx 0.60</span>
+<span id="cb6-152"><a href="#cb6-152" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb6-153"><a href="#cb6-153" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-154"><a href="#cb6-154" aria-hidden="true" tabindex="-1"></a>This is strongly positive: similar values sit next to each other.</span>
+<span id="cb6-155"><a href="#cb6-155" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-156"><a href="#cb6-156" aria-hidden="true" tabindex="-1"></a><span class="fu">### Is it significant? A permutation test</span></span>
+<span id="cb6-157"><a href="#cb6-157" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-158"><a href="#cb6-158" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
+<span id="cb6-159"><a href="#cb6-159" aria-hidden="true" tabindex="-1"></a>mc <span class="ot">&lt;-</span> <span class="fu">moran.mc</span>(sales<span class="sc">$</span>resid, w_knn, <span class="at">nsim =</span> <span class="dv">499</span>)</span>
+<span id="cb6-160"><a href="#cb6-160" aria-hidden="true" tabindex="-1"></a>mc<span class="sc">$</span>statistic</span>
+<span id="cb6-161"><a href="#cb6-161" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb6-162"><a href="#cb6-162" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-163"><a href="#cb6-163" aria-hidden="true" tabindex="-1"></a><span class="in">`moran.mc()`</span> shuffles the residuals across locations 499 times and computes I each time.</span>
+<span id="cb6-164"><a href="#cb6-164" aria-hidden="true" tabindex="-1"></a>If the real I is bigger than almost all of the shuffled ones, the clustering is not by</span>
+<span id="cb6-165"><a href="#cb6-165" aria-hidden="true" tabindex="-1"></a>chance.</span>
+<span id="cb6-166"><a href="#cb6-166" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-167"><a href="#cb6-167" aria-hidden="true" tabindex="-1"></a><span class="fu">### Spatial lag model</span></span>
+<span id="cb6-168"><a href="#cb6-168" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-169"><a href="#cb6-169" aria-hidden="true" tabindex="-1"></a>A spatial lag model puts neighbors' Y on the right-hand side. It's **not good for</span>
+<span id="cb6-170"><a href="#cb6-170" aria-hidden="true" tabindex="-1"></a>prediction**, because for a new sale we don't know the neighbors' outcomes.</span>
+<span id="cb6-171"><a href="#cb6-171" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-172"><a href="#cb6-172" aria-hidden="true" tabindex="-1"></a><span class="fu">## Reflection</span></span>
+<span id="cb6-173"><a href="#cb6-173" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-174"><a href="#cb6-174" aria-hidden="true" tabindex="-1"></a><span class="co">&lt;!-- CHANGE THIS: 3-4 sentences on what clicked this week --&gt;</span></span>
+<span id="cb6-175"><a href="#cb6-175" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-176"><a href="#cb6-176" aria-hidden="true" tabindex="-1"></a><span class="fu">## Questions I Still Have</span></span>
+<span id="cb6-177"><a href="#cb6-177" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-178"><a href="#cb6-178" aria-hidden="true" tabindex="-1"></a><span class="co">&lt;!-- CHANGE THIS --&gt;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 
